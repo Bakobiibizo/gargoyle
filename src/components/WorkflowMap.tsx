@@ -381,9 +381,6 @@ function computeLayeredLayout(
 // Build dependency edges between templates
 // ---------------------------------------------------------------------------
 
-// Maps entity_type -> template keys that CREATE that entity type (approximation by category/name)
-const ENTITY_PRODUCERS: Record<string, string[]> = {};
-
 function buildDependencyGraph(
   templates: TemplateDefinition[],
   entityTypeCounts: Map<string, number>,

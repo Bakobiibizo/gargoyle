@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { listEntities, createEntity, deleteEntity, getEntity, updateEntity } from '../api/entities';
+import { listEntities, createEntity, deleteEntity, updateEntity } from '../api/entities';
 import type { Entity, CreateEntityPayload, UpdateEntityPayload } from '../types';
 import SearchableSelect from './SearchableSelect';
 
@@ -824,7 +824,7 @@ interface EntityManagerProps {
   onFocusHandled?: () => void;
 }
 
-export default function EntityManager({ onNavigateToEntity, focusEntityId, onFocusHandled }: EntityManagerProps) {
+export default function EntityManager({ focusEntityId, onFocusHandled }: EntityManagerProps) {
   const [entities, setEntities] = useState<Entity[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');

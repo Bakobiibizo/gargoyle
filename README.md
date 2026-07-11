@@ -35,18 +35,39 @@ Two ways to use it:
 
 ```bash
 # Install frontend dependencies
-npm install
+npm ci
 
 # Run the desktop app in dev mode
 npm run tauri dev
 
 # Build the MCP server binary (standalone, no GUI)
 cd src-tauri
-cargo build --bin gargoyle-mcp --release
+cargo build --locked --bin gargoyle-mcp --release
 
 # Run tests
-cargo test
+cargo test --locked
 ```
+
+The MCP binary is self-contained and runs on Windows and Linux. Gargoyle creates
+missing parent directories for the database path, enables SQLite foreign keys,
+WAL journaling, and a busy timeout, then applies all migrations at startup.
+
+### MCP configuration
+
+```bash
+gargoyle-mcp --db "$HOME/.local/share/gargoyle/gargoyle.db" --config ./config
+```
+
+- `--db` selects the persistent SQLite file (default: `./gargoyle.db`).
+- `--config` selects the directory containing `gargoyle.toml` and
+  `entity_types/`. If omitted, Gargoyle looks for `../config` relative to the
+  database and safely falls back to its embedded schema defaults.
+- `RUST_LOG` controls server logging, for example `RUST_LOG=gargoyle=debug`.
+- MCP JSON-RPC uses stdout exclusively; diagnostics are written to stderr.
+
+Back up the database by stopping Gargoyle and copying the `.db` file, or use
+SQLite's online backup command while it is running. Do not commit databases,
+environment files, or runtime logs; all are ignored by this repository.
 
 ### MCP Server (Claude Code)
 

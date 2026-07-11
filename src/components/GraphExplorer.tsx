@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { getEntityGraph, type GraphNode, type GraphEdge, type EntityGraph } from '../api/graph';
+import { getEntityGraph, type GraphNode, type EntityGraph } from '../api/graph';
 import { listEntities } from '../api/entities';
 import type { Entity } from '../types';
 
@@ -265,8 +265,8 @@ function runForceLayout(
       for (let j = i + 1; j < result.length; j++) {
         const a = result[i];
         const b = result[j];
-        let dx = a.x - b.x;
-        let dy = a.y - b.y;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < minNodeDistance && dist > 0) {
           const overlap = (minNodeDistance - dist) / 2;
@@ -378,7 +378,7 @@ export default function GraphExplorer({ onNavigateToEntity, initialEntityId }: G
     // Create layout nodes with random initial positions
     const cx = width / 2;
     const cy = height / 2;
-    const lNodes: LayoutNode[] = filteredNodes.map((n, i) => ({
+    const lNodes: LayoutNode[] = filteredNodes.map((n) => ({
       id: n.entity_id,
       x: n.entity_id === graph.root.entity_id ? cx : cx + (Math.random() - 0.5) * width * 0.6,
       y: n.entity_id === graph.root.entity_id ? cy : cy + (Math.random() - 0.5) * height * 0.6,

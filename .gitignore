@@ -42,6 +42,7 @@ src-tauri/gen/
 
 # Logs
 *.log
+src-tauri/logs/
 npm-debug.log*
 
 # Testing

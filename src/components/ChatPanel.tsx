@@ -504,7 +504,7 @@ export default function ChatPanel() {
       .catch(() => {
         initRef.current = true;
       });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // ---- Auto-scroll on new messages ----
   useEffect(() => {

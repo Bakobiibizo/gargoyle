@@ -104,11 +104,6 @@ export default function SearchableSelect({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Reset highlight when filtered list changes
-  useEffect(() => {
-    setHighlightIndex(0);
-  }, [query]);
-
   // Scroll highlighted item into view
   useEffect(() => {
     if (!isOpen || !listRef.current) return;
@@ -169,11 +164,13 @@ export default function SearchableSelect({
         placeholder={placeholder}
         onChange={(e) => {
           setQuery(e.target.value);
+          setHighlightIndex(0);
           if (!isOpen) setIsOpen(true);
         }}
         onFocus={() => {
           setIsOpen(true);
           setQuery('');
+          setHighlightIndex(0);
         }}
         onKeyDown={handleKeyDown}
       />
