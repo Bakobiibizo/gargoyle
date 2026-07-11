@@ -126,9 +126,10 @@ impl IndexerService {
                 .unwrap_or_else(|_| {
                     // No tokio runtime, create one
                     let rt = tokio::runtime::Runtime::new().map_err(|e| {
-                        crate::services::embeddings::EmbeddingError::ServiceUnavailable(
-                            format!("Failed to create runtime: {}", e),
-                        )
+                        crate::services::embeddings::EmbeddingError::ServiceUnavailable(format!(
+                            "Failed to create runtime: {}",
+                            e
+                        ))
                     })?;
                     rt.block_on(embedder.embed(&text))
                 })
@@ -199,9 +200,10 @@ impl IndexerService {
                 .map(|handle| handle.block_on(embedder.embed(query)))
                 .unwrap_or_else(|_| {
                     let rt = tokio::runtime::Runtime::new().map_err(|e| {
-                        crate::services::embeddings::EmbeddingError::ServiceUnavailable(
-                            format!("Failed to create runtime: {}", e),
-                        )
+                        crate::services::embeddings::EmbeddingError::ServiceUnavailable(format!(
+                            "Failed to create runtime: {}",
+                            e
+                        ))
                     })?;
                     rt.block_on(embedder.embed(query))
                 })
@@ -285,7 +287,11 @@ impl IndexerService {
             Ok((result.embedding, result.model, result.dimensions))
         } else {
             let vector = generate_mock_vector(text, config.embedding_dimensions);
-            Ok((vector, config.embedding_model.clone(), config.embedding_dimensions))
+            Ok((
+                vector,
+                config.embedding_model.clone(),
+                config.embedding_dimensions,
+            ))
         }
     }
 
@@ -298,10 +304,15 @@ impl IndexerService {
         dimensions: usize,
     ) -> Result<()> {
         let blob = vector_to_blob(vector);
-        conn.execute("DELETE FROM embeddings WHERE entity_id = ?1", params![entity_id])?;
+        conn.execute(
+            "DELETE FROM embeddings WHERE entity_id = ?1",
+            params![entity_id],
+        )?;
 
         let embedding_id = uuid::Uuid::new_v4().to_string();
-        let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+        let now = chrono::Utc::now()
+            .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+            .to_string();
         conn.execute(
             "INSERT INTO embeddings (embedding_id, entity_id, model, vector, dimensions, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -369,7 +380,9 @@ impl IndexerService {
         }
 
         results.sort_by(|a, b| {
-            b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal)
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
         results.truncate(limit);
         Ok(results)
@@ -633,7 +646,7 @@ mod tests {
             )
             .unwrap();
 
-        assert_eq!(model, "mock-hash-v1");
+        assert_eq!(model, "BAAI/bge-small-en-v1.5");
         assert_eq!(dimensions, 128);
         assert_eq!(blob_len, 128 * 4); // 128 f32s * 4 bytes each
     }

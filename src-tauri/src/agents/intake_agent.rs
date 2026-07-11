@@ -79,7 +79,7 @@ impl IntakeAgent {
         let json_content_start = json_start + 7;
         let json_end = response[json_content_start..].find("```")?;
         let json_str = &response[json_content_start..json_content_start + json_end].trim();
-        
+
         serde_json::from_str(json_str).ok()
     }
 

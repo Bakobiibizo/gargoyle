@@ -24,11 +24,11 @@ use serde_json::json;
 
 use gargoyle_lib::db::connection::create_memory_connection;
 use gargoyle_lib::db::migrations::run_migrations;
+use gargoyle_lib::models::patch::{CreateEntityPayload, PatchOp, PatchSet};
 use gargoyle_lib::services::dedup::DedupPipeline;
 use gargoyle_lib::services::graph_builder;
 use gargoyle_lib::services::indexer::IndexerService;
 use gargoyle_lib::services::store::StoreService;
-use gargoyle_lib::models::patch::{CreateEntityPayload, PatchOp, PatchSet};
 
 use common::generators::{initial_status_for_type, ALL_ENTITY_TYPES};
 
@@ -55,7 +55,11 @@ fn pick<'a>(options: &'a [&'a str], index: usize) -> &'a str {
     options[index % options.len()]
 }
 
-fn canonical_fields_for_type(entity_type: &str, index: usize, person_ids: &[String]) -> serde_json::Value {
+fn canonical_fields_for_type(
+    entity_type: &str,
+    index: usize,
+    person_ids: &[String],
+) -> serde_json::Value {
     match entity_type {
         "metric" => {
             let trend = pick(&["up", "down", "flat"], index);
@@ -109,7 +113,17 @@ fn canonical_fields_for_type(entity_type: &str, index: usize, person_ids: &[Stri
             "session_type": "planning"
         }),
         "campaign" => {
-            let channel = pick(&["email", "paid_social", "paid_search", "organic", "events", "partnerships"], index);
+            let channel = pick(
+                &[
+                    "email",
+                    "paid_social",
+                    "paid_search",
+                    "organic",
+                    "events",
+                    "partnerships",
+                ],
+                index,
+            );
             json!({
                 "objective": format!("Campaign goal #{}", index),
                 "channel": channel
@@ -289,7 +303,8 @@ fn setup_populated_db() -> Connection {
                 "This is {} number {} for performance testing. It covers analysis, planning, and execution phases.",
                 entity_type, i
             );
-            let dummy_person_ids: Vec<String> = (0..20).map(|j| format!("perf-person-{}", j)).collect();
+            let dummy_person_ids: Vec<String> =
+                (0..20).map(|j| format!("perf-person-{}", j)).collect();
             let cf = canonical_fields_for_type(entity_type, i, &dummy_person_ids);
             let cf_str = serde_json::to_string(&cf).unwrap();
 
@@ -385,7 +400,11 @@ fn setup_populated_db() -> Connection {
 }
 
 /// Find entity IDs that have at least `min_relations` relations.
-fn find_entities_with_relations(conn: &Connection, min_relations: usize, limit: usize) -> Vec<String> {
+fn find_entities_with_relations(
+    conn: &Connection,
+    min_relations: usize,
+    limit: usize,
+) -> Vec<String> {
     let mut stmt = conn
         .prepare(
             "SELECT entity_id, cnt FROM (
@@ -477,7 +496,11 @@ fn test_perf_fts_search_10k_entities() {
         total_results
     );
 
-    report_benchmark("FTS search (avg of 10 queries)", avg_ms, TARGET_FTS_SEARCH_MS);
+    report_benchmark(
+        "FTS search (avg of 10 queries)",
+        avg_ms,
+        TARGET_FTS_SEARCH_MS,
+    );
 
     // Soft assertion: warn but do not fail
     if avg_ms > TARGET_FTS_SEARCH_MS {
@@ -637,7 +660,11 @@ fn test_perf_list_entities_by_type() {
         test_types.len()
     );
 
-    report_benchmark("List entities by type (avg)", avg_ms, TARGET_LIST_BY_TYPE_MS);
+    report_benchmark(
+        "List entities by type (avg)",
+        avg_ms,
+        TARGET_LIST_BY_TYPE_MS,
+    );
 
     if avg_ms > TARGET_LIST_BY_TYPE_MS {
         eprintln!(
@@ -782,7 +809,11 @@ fn test_perf_dedup_check_10k() {
         suggestions.len()
     );
 
-    report_benchmark("Dedup check (10k entities)", elapsed_ms, TARGET_DEDUP_CHECK_MS);
+    report_benchmark(
+        "Dedup check (10k entities)",
+        elapsed_ms,
+        TARGET_DEDUP_CHECK_MS,
+    );
 
     if elapsed_ms > TARGET_DEDUP_CHECK_MS {
         eprintln!(

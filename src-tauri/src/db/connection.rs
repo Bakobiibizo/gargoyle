@@ -4,7 +4,10 @@ use std::path::Path;
 
 pub fn create_connection(path: &str) -> Result<Connection> {
     let path = Path::new(path);
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
         std::fs::create_dir_all(parent).map_err(|error| {
             crate::error::GargoyleError::Schema(format!(
                 "failed to create database directory {}: {error}",
@@ -13,22 +16,26 @@ pub fn create_connection(path: &str) -> Result<Connection> {
         })?;
     }
     let conn = Connection::open(path)?;
-    conn.execute_batch("
+    conn.execute_batch(
+        "
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = NORMAL;
         PRAGMA foreign_keys = ON;
         PRAGMA busy_timeout = 5000;
-    ")?;
+    ",
+    )?;
     Ok(conn)
 }
 
 pub fn create_memory_connection() -> Result<Connection> {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch("
+    conn.execute_batch(
+        "
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = NORMAL;
         PRAGMA foreign_keys = ON;
-    ")?;
+    ",
+    )?;
     Ok(conn)
 }
 
@@ -41,7 +48,9 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("nested").join("data").join("gargoyle.db");
         let connection = create_connection(path.to_str().unwrap()).unwrap();
-        connection.execute("CREATE TABLE smoke_test (id INTEGER)", []).unwrap();
+        connection
+            .execute("CREATE TABLE smoke_test (id INTEGER)", [])
+            .unwrap();
         assert!(path.exists());
     }
 

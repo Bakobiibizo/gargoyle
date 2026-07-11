@@ -17,7 +17,9 @@ use gargoyle_lib::models::patch::*;
 use gargoyle_lib::patch::apply::apply_patch_set;
 use gargoyle_lib::schema::registry::SchemaRegistry;
 use gargoyle_lib::services::store::StoreService;
-use gargoyle_lib::validation::referential_validator::{validate_entity_refs, validate_relation_refs};
+use gargoyle_lib::validation::referential_validator::{
+    validate_entity_refs, validate_relation_refs,
+};
 use gargoyle_lib::validation::schema_validator::validate_canonical_fields;
 use gargoyle_lib::validation::status_validator::validate_status_transition;
 
@@ -57,7 +59,10 @@ fn lookup_1g(id: &str) -> Option<(String, Option<String>)> {
 fn lookup_1h(id: &str) -> Option<(String, Option<String>)> {
     match id {
         "met-1h" => Some(("metric".to_string(), None)),
-        "exp-1h" => Some(("experiment".to_string(), Some("2025-01-01T00:00:00.000Z".to_string()))),
+        "exp-1h" => Some((
+            "experiment".to_string(),
+            Some("2025-01-01T00:00:00.000Z".to_string()),
+        )),
         _ => None,
     }
 }
@@ -94,7 +99,10 @@ fn test_1a_valid_create_entity_metric() {
     assert_eq!(result.applied.len(), 1, "Should have one applied op");
     assert!(result.errors.is_empty(), "Should have no errors");
 
-    let entity_id = result.applied[0].entity_id.as_ref().expect("Should have entity_id");
+    let entity_id = result.applied[0]
+        .entity_id
+        .as_ref()
+        .expect("Should have entity_id");
 
     // Verify entity was created with correct properties
     let entity = StoreService::get_entity(&conn, entity_id).expect("Entity should exist");
@@ -146,12 +154,16 @@ fn test_1b_invalid_create_entity_bad_status() {
         "Should reject invalid status 'completed' for metric"
     );
     assert!(
-        result.errors.iter().any(|e| matches!(e.code, ErrorCode::InvalidStatusTransition)),
+        result
+            .errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::InvalidStatusTransition)),
         "Should have InvalidStatusTransition error, got: {:?}",
         result.errors
     );
 
-    let status_error = result.errors
+    let status_error = result
+        .errors
         .iter()
         .find(|e| matches!(e.code, ErrorCode::InvalidStatusTransition))
         .unwrap();
@@ -175,18 +187,16 @@ fn test_1b_invalid_create_entity_bad_status() {
 #[test]
 fn test_1b_invalid_status_for_experiment() {
     // "completed" is not valid for experiment either (valid: draft, running, concluded, archived)
-    let result = validate_status_transition(
-        "experiment",
-        None,
-        "completed",
-        None,
-    );
+    let result = validate_status_transition("experiment", None, "completed", None);
 
     assert!(
         !result.errors.is_empty(),
         "Should reject 'completed' for experiment"
     );
-    assert!(matches!(result.errors[0].code, ErrorCode::InvalidStatusTransition));
+    assert!(matches!(
+        result.errors[0].code,
+        ErrorCode::InvalidStatusTransition
+    ));
     assert!(result.errors[0].message.contains("draft"));
     assert!(result.errors[0].message.contains("running"));
     assert!(result.errors[0].message.contains("concluded"));
@@ -211,18 +221,16 @@ fn test_1c_invalid_create_entity_ref_type_mismatch() {
 
     // The mock lookup returns "metric-entity" as type "metric",
     // but project_id expects type "project"
-    let errors = validate_entity_refs(
-        &canonical_fields,
-        &task_field_defs,
-        &lookup_1c,
-    );
+    let errors = validate_entity_refs(&canonical_fields, &task_field_defs, &lookup_1c);
 
     assert!(
         !errors.is_empty(),
         "Should reject entity_ref pointing to wrong type"
     );
     assert!(
-        errors.iter().any(|e| matches!(e.code, ErrorCode::EntityRefTypeMismatch)),
+        errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::EntityRefTypeMismatch)),
         "Should have EntityRefTypeMismatch error, got: {:?}",
         errors
     );
@@ -256,11 +264,7 @@ fn test_1c_entity_ref_correct_type_passes() {
     });
 
     // project-entity is type "project" which matches EntityRef("project")
-    let errors = validate_entity_refs(
-        &canonical_fields,
-        &task_field_defs,
-        &lookup_1c,
-    );
+    let errors = validate_entity_refs(&canonical_fields, &task_field_defs, &lookup_1c);
 
     assert!(
         errors.is_empty(),
@@ -292,7 +296,9 @@ fn test_1d_invalid_create_entity_bad_enum_value() {
         "Should reject invalid enum value 'sideways' for trend"
     );
     assert!(
-        errors.iter().any(|e| matches!(e.code, ErrorCode::InvalidEnumValue)),
+        errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::InvalidEnumValue)),
         "Should have InvalidEnumValue error, got: {:?}",
         errors
     );
@@ -327,14 +333,13 @@ fn test_1d_invalid_create_entity_bad_enum_value() {
 fn test_1d_bad_enum_via_registry_validation() {
     let registry = SchemaRegistry::new();
 
-    let errors = registry.validate_canonical_fields(
-        "metric",
-        1,
-        &serde_json::json!({"trend": "sideways"}),
-    );
+    let errors =
+        registry.validate_canonical_fields("metric", 1, &serde_json::json!({"trend": "sideways"}));
 
     assert!(!errors.is_empty());
-    assert!(errors.iter().any(|e| matches!(e.code, ErrorCode::InvalidEnumValue)));
+    assert!(errors
+        .iter()
+        .any(|e| matches!(e.code, ErrorCode::InvalidEnumValue)));
 }
 
 #[test]
@@ -396,7 +401,11 @@ fn test_1e_valid_create_relation() {
         run_id: "test-run".to_string(),
     };
     let experiment_result = apply_patch_set(&conn, &create_experiment).unwrap();
-    let experiment_id = experiment_result.applied[0].entity_id.as_ref().unwrap().clone();
+    let experiment_id = experiment_result.applied[0]
+        .entity_id
+        .as_ref()
+        .unwrap()
+        .clone();
 
     // Create relation: experiment measures metric
     let create_relation = PatchSet {
@@ -411,14 +420,14 @@ fn test_1e_valid_create_relation() {
         })],
         run_id: "test-run".to_string(),
     };
-    let relation_result = apply_patch_set(&conn, &create_relation)
-        .expect("create_relation should succeed");
+    let relation_result =
+        apply_patch_set(&conn, &create_relation).expect("create_relation should succeed");
     assert_eq!(relation_result.applied.len(), 1);
     assert!(relation_result.applied[0].relation_id.is_some());
 
     // Verify relation exists in DB
-    let relations = StoreService::get_relations(&conn, &experiment_id)
-        .expect("get_relations should succeed");
+    let relations =
+        StoreService::get_relations(&conn, &experiment_id).expect("get_relations should succeed");
     assert_eq!(relations.len(), 1);
     assert_eq!(relations[0].from_id, experiment_id);
     assert_eq!(relations[0].to_id, metric_id);
@@ -428,13 +437,7 @@ fn test_1e_valid_create_relation() {
 #[test]
 fn test_1e_valid_relation_passes_validation() {
     // Test the validation function with mock entities that both exist
-    let errors = validate_relation_refs(
-        "met-1g",
-        "exp-1g",
-        "measures",
-        &[],
-        &lookup_1g,
-    );
+    let errors = validate_relation_refs("met-1g", "exp-1g", "measures", &[], &lookup_1g);
     assert!(
         errors.is_empty(),
         "Valid relation should pass validation: {:?}",
@@ -461,7 +464,9 @@ fn test_1f_invalid_create_relation_nonexistent_target() {
         "Should reject relation to nonexistent entity"
     );
     assert!(
-        errors.iter().any(|e| matches!(e.code, ErrorCode::EntityNotFound)),
+        errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::EntityNotFound)),
         "Should have EntityNotFound error, got: {:?}",
         errors
     );
@@ -493,7 +498,9 @@ fn test_1f_nonexistent_from_also_rejected() {
         "Should have errors for both nonexistent endpoints: {:?}",
         errors
     );
-    assert!(errors.iter().all(|e| matches!(e.code, ErrorCode::EntityNotFound)));
+    assert!(errors
+        .iter()
+        .all(|e| matches!(e.code, ErrorCode::EntityNotFound)));
 }
 
 // =============================================================================
@@ -515,7 +522,9 @@ fn test_1g_invalid_create_relation_unapproved_custom_type() {
         "Should reject unapproved custom relation type"
     );
     assert!(
-        errors.iter().any(|e| matches!(e.code, ErrorCode::RelationTypeNotApproved)),
+        errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::RelationTypeNotApproved)),
         "Should have RelationTypeNotApproved error, got: {:?}",
         errors
     );
@@ -587,7 +596,9 @@ fn test_1h_invalid_create_relation_soft_deleted_target() {
         "Should reject relation to soft-deleted entity"
     );
     assert!(
-        errors.iter().any(|e| matches!(e.code, ErrorCode::EntityDeleted)),
+        errors
+            .iter()
+            .any(|e| matches!(e.code, ErrorCode::EntityDeleted)),
         "Should have EntityDeleted error, got: {:?}",
         errors
     );

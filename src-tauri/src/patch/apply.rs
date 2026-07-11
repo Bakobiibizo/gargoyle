@@ -160,7 +160,9 @@ fn build_entity_lookup(
 /// `custom_relation_types` table. Returns an empty vec if the table is
 /// empty or does not exist (defensive).
 fn load_approved_custom_relation_types(conn: &rusqlite::Connection) -> Vec<String> {
-    let mut stmt = match conn.prepare("SELECT type_key FROM custom_relation_types WHERE approved_at IS NOT NULL") {
+    let mut stmt = match conn
+        .prepare("SELECT type_key FROM custom_relation_types WHERE approved_at IS NOT NULL")
+    {
         Ok(s) => s,
         Err(_) => return Vec::new(),
     };
@@ -260,8 +262,7 @@ fn apply_single_op(
             // check (defense-in-depth). The validation pipeline above already
             // validates expected_updated_at via validate_lock, but the execute
             // function retains its own check as a safety net.
-            let _new_updated_at =
-                execute_update_entity(conn, payload, current_schema_version)?;
+            let _new_updated_at = execute_update_entity(conn, payload, current_schema_version)?;
             Ok((
                 AppliedOp {
                     op_index,
@@ -298,10 +299,7 @@ fn apply_single_op(
         }
         PatchOp::CreateClaim(payload) => {
             // --- Validation pipeline ---
-            let errors = validate_create_claim(
-                &payload.evidence_entity_id,
-                &lookup,
-            );
+            let errors = validate_create_claim(&payload.evidence_entity_id, &lookup);
             fail_on_validation_errors(errors)?;
 
             // --- Execution ---

@@ -38,11 +38,7 @@ fn test_3a_3b_update_maintains_schema_version() {
         run_id: String::new(),
     };
     let create_result = apply_patch_set(&conn, &create_set).expect("create should succeed");
-    let entity_id = create_result.applied[0]
-        .entity_id
-        .as_ref()
-        .unwrap()
-        .clone();
+    let entity_id = create_result.applied[0].entity_id.as_ref().unwrap().clone();
 
     // Verify: _schema_version = 1 on creation
     let entity = StoreService::get_entity(&conn, &entity_id).unwrap();
@@ -119,8 +115,8 @@ fn test_3c_3d_schema_migration_v0_to_v1() {
     }
 
     // Verify: 5 stale entities exist
-    let stale_before = SchemaMigrator::find_stale_entities(&conn, "metric")
-        .expect("find_stale should succeed");
+    let stale_before =
+        SchemaMigrator::find_stale_entities(&conn, "metric").expect("find_stale should succeed");
     assert_eq!(
         stale_before.len(),
         5,
@@ -128,8 +124,8 @@ fn test_3c_3d_schema_migration_v0_to_v1() {
     );
 
     // Run migration
-    let migrated_count = SchemaMigrator::migrate_all_entities(&conn, "metric")
-        .expect("migrate_all should succeed");
+    let migrated_count =
+        SchemaMigrator::migrate_all_entities(&conn, "metric").expect("migrate_all should succeed");
     assert_eq!(
         migrated_count, 5,
         "Should migrate exactly 5 entities from v0 to v1"
@@ -309,7 +305,10 @@ fn test_3f_stale_entity_blocks_update() {
                 "Actual version should be 0"
             );
         }
-        other => panic!("Expected Validation(SchemaVersionMismatch), got: {:?}", other),
+        other => panic!(
+            "Expected Validation(SchemaVersionMismatch), got: {:?}",
+            other
+        ),
     }
 
     // Verify entity was NOT modified

@@ -165,17 +165,30 @@ fn test_2c_conflict_stale_expected_updated_at() {
             assert_eq!(expected, t1, "Expected should be the stale T1");
             assert_eq!(found, t2, "Found should be the current T2");
         }
-        GargoyleError::Validation(ve) if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {
+        GargoyleError::Validation(ve)
+            if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) =>
+        {
             // Validation pipeline catches lock conflicts with expected/actual in the ValidationError
-            assert_eq!(ve.expected.as_deref(), Some(t1.as_str()), "Expected should be the stale T1");
-            assert_eq!(ve.actual.as_deref(), Some(t2.as_str()), "Actual should be the current T2");
+            assert_eq!(
+                ve.expected.as_deref(),
+                Some(t1.as_str()),
+                "Expected should be the stale T1"
+            );
+            assert_eq!(
+                ve.actual.as_deref(),
+                Some(t2.as_str()),
+                "Actual should be the current T2"
+            );
         }
         other => panic!("Expected LockConflict, got: {:?}", other),
     }
 
     // Verify the entity was NOT modified by the failed update
     let entity = common::get_entity_row(&conn, entity_id).unwrap();
-    assert_eq!(entity.2, "MRR Concurrent", "Title should remain from concurrent write");
+    assert_eq!(
+        entity.2, "MRR Concurrent",
+        "Title should remain from concurrent write"
+    );
 }
 
 // =============================================================================
@@ -224,20 +237,37 @@ fn test_2d_conflict_parallel_agent_simulation() {
 
     // Apply first update: should succeed (T1 -> T2)
     let result1 = apply_patch_set(&conn, &update1);
-    assert!(result1.is_ok(), "First update should succeed: {:?}", result1.err());
+    assert!(
+        result1.is_ok(),
+        "First update should succeed: {:?}",
+        result1.err()
+    );
 
     // Apply second update: should fail (expected T1, but now T2)
     let result2 = apply_patch_set(&conn, &update2);
-    assert!(result2.is_err(), "Second update should fail with LockConflict");
+    assert!(
+        result2.is_err(),
+        "Second update should fail with LockConflict"
+    );
 
     match result2.unwrap_err() {
         GargoyleError::LockConflict { expected, found } => {
             assert_eq!(expected, t1, "Expected should be the stale T1");
             assert_ne!(found, t1, "Found should be the new timestamp T2");
         }
-        GargoyleError::Validation(ve) if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {
-            assert_eq!(ve.expected.as_deref(), Some(t1.as_str()), "Expected should be the stale T1");
-            assert_ne!(ve.actual.as_deref(), Some(t1.as_str()), "Actual should be the new timestamp T2");
+        GargoyleError::Validation(ve)
+            if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) =>
+        {
+            assert_eq!(
+                ve.expected.as_deref(),
+                Some(t1.as_str()),
+                "Expected should be the stale T1"
+            );
+            assert_ne!(
+                ve.actual.as_deref(),
+                Some(t1.as_str()),
+                "Actual should be the new timestamp T2"
+            );
         }
         other => panic!("Expected LockConflict, got: {:?}", other),
     }
@@ -310,10 +340,10 @@ fn test_2e_recovery_rebase_after_conflict() {
     let is_lock_conflict = matches!(
         &err,
         GargoyleError::LockConflict { .. }
-        | GargoyleError::Validation(gargoyle_lib::error::ValidationError {
-            code: gargoyle_lib::error::ErrorCode::LockConflict,
-            ..
-        })
+            | GargoyleError::Validation(gargoyle_lib::error::ValidationError {
+                code: gargoyle_lib::error::ErrorCode::LockConflict,
+                ..
+            })
     );
     assert!(is_lock_conflict, "Should be LockConflict, got: {:?}", err);
 

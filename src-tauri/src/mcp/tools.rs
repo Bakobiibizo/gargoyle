@@ -12,13 +12,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::models::patch::{
-    CreateEntityPayload, CreateRelationPayload, PatchOp, PatchSet,
-    UpdateEntityPayload,
+    CreateEntityPayload, CreateRelationPayload, PatchOp, PatchSet, UpdateEntityPayload,
 };
 use crate::services::{
     claim_service::ClaimService, context_manager::ContextManager, dedup::DedupPipeline,
-    graph_builder, indexer::IndexerService, store::StoreService,
-    template_service::TemplateService,
+    graph_builder, indexer::IndexerService, store::StoreService, template_service::TemplateService,
 };
 
 // ── Helper ──────────────────────────────────────────────────────────
@@ -274,7 +272,8 @@ impl GargoyleMcp {
             priority: p.priority,
             reason: None,
         };
-        let result = StoreService::create_entity(&conn, payload).map_err(|e| err(format!("{e}")))?;
+        let result =
+            StoreService::create_entity(&conn, payload).map_err(|e| err(format!("{e}")))?;
         json_result(result)
     }
 
@@ -300,7 +299,9 @@ impl GargoyleMcp {
         json_result(entities)
     }
 
-    #[tool(description = "Update an entity's fields (uses optimistic locking via expected_updated_at)")]
+    #[tool(
+        description = "Update an entity's fields (uses optimistic locking via expected_updated_at)"
+    )]
     async fn update_entity(
         &self,
         params: Parameters<UpdateEntityParams>,
@@ -318,7 +319,8 @@ impl GargoyleMcp {
             priority: p.priority,
             reason: None,
         };
-        let result = StoreService::update_entity(&conn, payload).map_err(|e| err(format!("{e}")))?;
+        let result =
+            StoreService::update_entity(&conn, payload).map_err(|e| err(format!("{e}")))?;
         json_result(result)
     }
 
@@ -382,7 +384,9 @@ impl GargoyleMcp {
         json_result(results)
     }
 
-    #[tool(description = "Semantic similarity search using embeddings (requires embedding endpoint)")]
+    #[tool(
+        description = "Semantic similarity search using embeddings (requires embedding endpoint)"
+    )]
     async fn search_similar(
         &self,
         params: Parameters<SearchSimilarParams>,
@@ -397,8 +401,9 @@ impl GargoyleMcp {
 
         // Step 2: scan DB embeddings (sync, needs conn)
         let conn = self.db.lock().map_err(|e| err(format!("{e}")))?;
-        let results = IndexerService::search_similar_with_vector(&conn, &query_vector, limit, p.threshold)
-            .map_err(|e| err(format!("{e}")))?;
+        let results =
+            IndexerService::search_similar_with_vector(&conn, &query_vector, limit, p.threshold)
+                .map_err(|e| err(format!("{e}")))?;
         json_result(results)
     }
 
@@ -426,7 +431,9 @@ impl GargoyleMcp {
 
     // ── Claims ──────────────────────────────────────────────────────
 
-    #[tool(description = "List claims (subject-predicate-object triples), optionally filtered by evidence entity")]
+    #[tool(
+        description = "List claims (subject-predicate-object triples), optionally filtered by evidence entity"
+    )]
     async fn list_claims(
         &self,
         params: Parameters<ListClaimsParams>,
@@ -455,9 +462,8 @@ impl GargoyleMcp {
     ) -> Result<CallToolResult, McpError> {
         let p = params.0;
         let conn = self.db.lock().map_err(|e| err(format!("{e}")))?;
-        let entity_id =
-            ClaimService::promote_claim(&conn, &p.claim_id, &p.entity_type, &p.source)
-                .map_err(|e| err(format!("{e}")))?;
+        let entity_id = ClaimService::promote_claim(&conn, &p.claim_id, &p.entity_type, &p.source)
+            .map_err(|e| err(format!("{e}")))?;
         text_result(format!("Claim promoted to entity {entity_id}"))
     }
 
@@ -522,8 +528,7 @@ impl GargoyleMcp {
         // This splits the async embed call from the sync DB operations.
         let text = {
             let conn = self.db.lock().map_err(|e| err(format!("{e}")))?;
-            IndexerService::read_entity_text(&conn, &entity_id)
-                .map_err(|e| err(format!("{e}")))?
+            IndexerService::read_entity_text(&conn, &entity_id).map_err(|e| err(format!("{e}")))?
         }; // conn dropped here
 
         // Async embed (no conn held)
@@ -556,7 +561,9 @@ impl GargoyleMcp {
 
     // ── Patch ───────────────────────────────────────────────────────
 
-    #[tool(description = "Apply a batch of atomic patch operations (create/update entities, relations, claims)")]
+    #[tool(
+        description = "Apply a batch of atomic patch operations (create/update entities, relations, claims)"
+    )]
     async fn apply_patch_set(
         &self,
         params: Parameters<ApplyPatchSetParams>,
@@ -584,13 +591,16 @@ impl GargoyleMcp {
 impl ServerHandler for GargoyleMcp {
     fn get_info(&self) -> ServerInfo {
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
-        .with_server_info(Implementation::new("gargoyle-mcp", env!("CARGO_PKG_VERSION")))
-        .with_instructions(
-            "Gargoyle knowledge graph MCP server. Provides tools for managing entities, \
+            .with_server_info(Implementation::new(
+                "gargoyle-mcp",
+                env!("CARGO_PKG_VERSION"),
+            ))
+            .with_instructions(
+                "Gargoyle knowledge graph MCP server. Provides tools for managing entities, \
              relations, claims, templates, and operational context in a typed knowledge graph. \
              Use search_fts for keyword search, search_similar for semantic search, \
              get_entity_graph for graph traversal.",
-        )
+            )
     }
 
     async fn initialize(

@@ -1,6 +1,6 @@
-use rusqlite::params;
 use crate::error::GargoyleError;
 use crate::models::patch::UpdateEntityPayload;
+use rusqlite::params;
 
 /// Updates an existing entity with optimistic locking.
 ///

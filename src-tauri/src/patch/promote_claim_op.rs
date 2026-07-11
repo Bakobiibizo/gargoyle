@@ -30,10 +30,7 @@ pub fn execute_promote_claim(
     }
 
     // 3. Create a new entity
-    let entity_type = payload
-        .target_entity_type
-        .as_deref()
-        .unwrap_or("concept");
+    let entity_type = payload.target_entity_type.as_deref().unwrap_or("concept");
     let entity_id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now()
         .format("%Y-%m-%dT%H:%M:%S%.3fZ")

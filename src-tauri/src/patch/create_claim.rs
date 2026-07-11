@@ -1,5 +1,5 @@
-use rusqlite::params;
 use crate::models::patch::CreateClaimPayload;
+use rusqlite::params;
 
 /// Creates a new claim in the database.
 ///
@@ -11,7 +11,9 @@ pub fn execute_create_claim(
     payload: &CreateClaimPayload,
 ) -> crate::error::Result<String> {
     let claim_id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    let now = chrono::Utc::now()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string();
 
     conn.execute(
         "INSERT INTO claims (claim_id, subject, predicate, object, confidence, evidence_entity_id, provenance_run_id, created_at)

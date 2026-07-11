@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/nicjhan/tauri-v2/main/core/tauri-config-schema/schema.json",
   "productName": "Gargoyle",
   "version": "0.1.0",
-  "identifier": "com.gargoyle.app",
+  "identifier": "com.bakobiibizo.gargoyle",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",

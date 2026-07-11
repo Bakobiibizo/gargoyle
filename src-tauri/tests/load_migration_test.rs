@@ -253,10 +253,7 @@ fn test_migration_does_not_affect_other_types() {
 
     // Metrics should be migrated
     let stale_metrics = SchemaMigrator::find_stale_entities(&conn, "metric").unwrap();
-    assert!(
-        stale_metrics.is_empty(),
-        "All metrics should be migrated"
-    );
+    assert!(stale_metrics.is_empty(), "All metrics should be migrated");
 }
 
 #[test]

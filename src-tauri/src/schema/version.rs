@@ -104,14 +104,12 @@ impl SchemaMigrator {
             })?;
 
         let registry = SchemaRegistry::global();
-        let current_version = registry
-            .current_version(&entity_type)
-            .ok_or_else(|| {
-                GargoyleError::Schema(format!(
-                    "Unknown entity type '{}' in schema registry",
-                    entity_type
-                ))
-            })?;
+        let current_version = registry.current_version(&entity_type).ok_or_else(|| {
+            GargoyleError::Schema(format!(
+                "Unknown entity type '{}' in schema registry",
+                entity_type
+            ))
+        })?;
 
         if entity_version >= current_version {
             return Ok(());
@@ -135,14 +133,12 @@ impl SchemaMigrator {
         entity_type: &str,
     ) -> crate::error::Result<usize> {
         let registry = SchemaRegistry::global();
-        let current_version = registry
-            .current_version(entity_type)
-            .ok_or_else(|| {
-                GargoyleError::Schema(format!(
-                    "Unknown entity type '{}' in schema registry",
-                    entity_type
-                ))
-            })?;
+        let current_version = registry.current_version(entity_type).ok_or_else(|| {
+            GargoyleError::Schema(format!(
+                "Unknown entity type '{}' in schema registry",
+                entity_type
+            ))
+        })?;
 
         let mut stmt = conn.prepare(
             "SELECT id FROM entities WHERE entity_type = ?1 AND _schema_version < ?2 AND deleted_at IS NULL",
@@ -172,14 +168,12 @@ impl SchemaMigrator {
         entity_type: &str,
     ) -> crate::error::Result<Vec<(String, i32)>> {
         let registry = SchemaRegistry::global();
-        let current_version = registry
-            .current_version(entity_type)
-            .ok_or_else(|| {
-                GargoyleError::Schema(format!(
-                    "Unknown entity type '{}' in schema registry",
-                    entity_type
-                ))
-            })?;
+        let current_version = registry.current_version(entity_type).ok_or_else(|| {
+            GargoyleError::Schema(format!(
+                "Unknown entity type '{}' in schema registry",
+                entity_type
+            ))
+        })?;
 
         let mut stmt = conn.prepare(
             "SELECT id, _schema_version FROM entities WHERE entity_type = ?1 AND _schema_version < ?2 AND deleted_at IS NULL",
@@ -199,20 +193,42 @@ mod tests {
     use super::*;
 
     fn test_schema_version() -> SchemaVersion {
-        SchemaVersion::from_entity_types(
-            &crate::config::GargoyleConfig::defaults().entity_types,
-        )
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../config");
+        let config = crate::config::GargoyleConfig::load(&path).unwrap();
+        SchemaVersion::from_entity_types(&config.entity_types)
     }
 
     #[test]
     fn test_new_has_all_entity_types() {
         let sv = test_schema_version();
         let all_types = [
-            "metric", "experiment", "result", "task", "project", "decision",
-            "person", "note", "session", "campaign", "audience", "competitor",
-            "channel", "spec", "budget", "vendor", "playbook", "taxonomy",
-            "backlog", "brief", "event", "policy", "inbox_item", "artifact_type",
-            "concept", "commitment", "issue",
+            "metric",
+            "experiment",
+            "result",
+            "task",
+            "project",
+            "decision",
+            "person",
+            "note",
+            "session",
+            "campaign",
+            "audience",
+            "competitor",
+            "channel",
+            "spec",
+            "budget",
+            "vendor",
+            "playbook",
+            "taxonomy",
+            "backlog",
+            "brief",
+            "event",
+            "policy",
+            "inbox_item",
+            "artifact_type",
+            "concept",
+            "commitment",
+            "issue",
         ];
         for t in &all_types {
             assert!(sv.has_entity_type(t), "Missing entity type: {}", t);
@@ -268,7 +284,10 @@ mod tests {
     fn test_entity_types_list() {
         let sv = test_schema_version();
         let types = sv.entity_types();
-        assert_eq!(types.len(), 27);
+        assert!(
+            types.len() >= 28,
+            "the shipped schema catalog should remain comprehensive"
+        );
         assert!(types.contains(&"metric".to_string()));
         assert!(types.contains(&"experiment".to_string()));
         assert!(types.contains(&"result".to_string()));

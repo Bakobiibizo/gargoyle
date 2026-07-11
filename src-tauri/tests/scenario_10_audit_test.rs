@@ -37,13 +37,7 @@ fn insert_entity(conn: &Connection, id: &str, entity_type: &str, title: &str) {
     .expect("Failed to insert FTS row");
 }
 
-fn insert_relation(
-    conn: &Connection,
-    id: &str,
-    from_id: &str,
-    to_id: &str,
-    relation_type: &str,
-) {
+fn insert_relation(conn: &Connection, id: &str, from_id: &str, to_id: &str, relation_type: &str) {
     let now = chrono::Utc::now()
         .format("%Y-%m-%dT%H:%M:%S%.3fZ")
         .to_string();
@@ -391,7 +385,10 @@ fn test_10e_breakdown_accuracy() {
     assert_eq!(breakdown_total, 6, "Breakdown total should equal 6");
 
     // The ratio is 6/8 = 75% => definitely above threshold
-    assert!(result.threshold_exceeded, "6/8 = 75% should exceed threshold");
+    assert!(
+        result.threshold_exceeded,
+        "6/8 = 75% should exceed threshold"
+    );
     assert!(result.warning_message.is_some());
 }
 
@@ -423,15 +420,13 @@ fn test_10f_projection_rebuild_after_changes() {
     assert_eq!(stats1.total_relations, 5);
 
     // Check entity type counts
-    let entity_map1: HashMap<String, usize> =
-        stats1.entity_type_counts.into_iter().collect();
+    let entity_map1: HashMap<String, usize> = stats1.entity_type_counts.into_iter().collect();
     assert_eq!(entity_map1["metric"], 2);
     assert_eq!(entity_map1["experiment"], 1);
     assert_eq!(entity_map1["result"], 1);
 
     // Check relation type counts
-    let rel_map1: HashMap<String, usize> =
-        stats1.relation_type_counts.into_iter().collect();
+    let rel_map1: HashMap<String, usize> = stats1.relation_type_counts.into_iter().collect();
     assert_eq!(rel_map1["measures"], 1);
     assert_eq!(rel_map1["tests"], 1);
     assert_eq!(rel_map1["evidence_for"], 1);
@@ -463,8 +458,7 @@ fn test_10f_projection_rebuild_after_changes() {
     assert_eq!(stats2.total_relations, 5, "Total relation count unchanged");
 
     // Relation type counts should now reflect the reclassification
-    let rel_map2: HashMap<String, usize> =
-        stats2.relation_type_counts.into_iter().collect();
+    let rel_map2: HashMap<String, usize> = stats2.relation_type_counts.into_iter().collect();
     assert_eq!(
         rel_map2.get("related_to"),
         Some(&1),

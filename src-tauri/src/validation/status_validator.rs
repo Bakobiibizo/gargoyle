@@ -129,7 +129,9 @@ pub fn validate_status_transition(
                 // Reason provided -- informational warning noting the backward transition
                 warnings.push(format!(
                     "Backward status transition from '{}' to '{}' with reason: {}",
-                    current, new_status, r.trim()
+                    current,
+                    new_status,
+                    r.trim()
                 ));
             }
             _ => {
@@ -206,7 +208,8 @@ mod tests {
 
     #[test]
     fn test_metric_backward_with_reason() {
-        let result = validate_status_transition("metric", Some("paused"), "active", Some("reactivating"));
+        let result =
+            validate_status_transition("metric", Some("paused"), "active", Some("reactivating"));
         assert!(result.errors.is_empty());
         // Informational warning noting the backward transition with reason
         assert_eq!(result.warnings.len(), 1);
@@ -227,7 +230,10 @@ mod tests {
     fn test_metric_invalid_status() {
         let result = validate_status_transition("metric", Some("active"), "invalid_status", None);
         assert_eq!(result.errors.len(), 1);
-        assert!(matches!(result.errors[0].code, ErrorCode::InvalidStatusTransition));
+        assert!(matches!(
+            result.errors[0].code,
+            ErrorCode::InvalidStatusTransition
+        ));
         assert!(result.errors[0].message.contains("Invalid status"));
     }
 
@@ -251,7 +257,12 @@ mod tests {
 
     #[test]
     fn test_experiment_backward_with_reason() {
-        let result = validate_status_transition("experiment", Some("running"), "draft", Some("needs redesign"));
+        let result = validate_status_transition(
+            "experiment",
+            Some("running"),
+            "draft",
+            Some("needs redesign"),
+        );
         assert!(result.errors.is_empty());
         assert_eq!(result.warnings.len(), 1);
         assert!(result.warnings[0].contains("needs redesign"));
@@ -276,7 +287,12 @@ mod tests {
 
     #[test]
     fn test_result_backward_with_reason() {
-        let result = validate_status_transition("result", Some("final"), "preliminary", Some("corrections needed"));
+        let result = validate_status_transition(
+            "result",
+            Some("final"),
+            "preliminary",
+            Some("corrections needed"),
+        );
         assert!(result.errors.is_empty());
         assert_eq!(result.warnings.len(), 1);
         assert!(result.warnings[0].contains("corrections needed"));

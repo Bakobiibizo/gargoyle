@@ -102,7 +102,10 @@ fn test_7b_ungrounded_claim_nonexistent() {
     // Validate grounding for a nonexistent entity
     let result = ClaimService::validate_grounding(&conn, "nonexistent-entity-id");
 
-    assert!(result.is_err(), "Grounding should fail for nonexistent entity");
+    assert!(
+        result.is_err(),
+        "Grounding should fail for nonexistent entity"
+    );
 
     match result.unwrap_err() {
         GargoyleError::Validation(v) => {
@@ -204,10 +207,7 @@ fn test_7d_grounding_priority_order_multi_entity() {
     };
 
     // Find the highest-priority type in our set
-    let primary_type = types
-        .iter()
-        .max_by_key(|t| priority(t.as_str()))
-        .unwrap();
+    let primary_type = types.iter().max_by_key(|t| priority(t.as_str())).unwrap();
     assert_eq!(
         primary_type, "result",
         "Result should be the highest-priority type in [spec, result, experiment]"
@@ -330,14 +330,7 @@ fn test_7g_claim_promotion() {
     insert_entity(&conn, "ev-7g", "result", "Revenue Evidence");
 
     // Create a claim to promote
-    insert_claim(
-        &conn,
-        "claim-7g",
-        "Revenue",
-        "grew_by",
-        "20%",
-        "ev-7g",
-    );
+    insert_claim(&conn, "claim-7g", "Revenue", "grew_by", "20%", "ev-7g");
 
     // Verify claim exists and is not yet promoted
     let claim_before = ClaimService::get_claim(&conn, "claim-7g").unwrap();
@@ -347,10 +340,12 @@ fn test_7g_claim_promotion() {
     );
 
     // Promote the claim to a metric entity
-    let entity_id =
-        ClaimService::promote_claim(&conn, "claim-7g", "metric", "agent").unwrap();
+    let entity_id = ClaimService::promote_claim(&conn, "claim-7g", "metric", "agent").unwrap();
 
-    assert!(!entity_id.is_empty(), "Promoted entity ID should not be empty");
+    assert!(
+        !entity_id.is_empty(),
+        "Promoted entity ID should not be empty"
+    );
 
     // Verify: the claim now has promoted_to_entity_id set
     let claim_after = ClaimService::get_claim(&conn, "claim-7g").unwrap();
@@ -384,14 +379,7 @@ fn test_7h_double_promotion_blocked() {
 
     // Create evidence and claim
     insert_entity(&conn, "ev-7h", "result", "Evidence for Double Promote");
-    insert_claim(
-        &conn,
-        "claim-7h",
-        "Retention",
-        "improved_by",
-        "5%",
-        "ev-7h",
-    );
+    insert_claim(&conn, "claim-7h", "Retention", "improved_by", "5%", "ev-7h");
 
     // First promotion should succeed
     let first_entity_id =
@@ -400,10 +388,7 @@ fn test_7h_double_promotion_blocked() {
 
     // Second promotion should fail
     let result = ClaimService::promote_claim(&conn, "claim-7h", "metric", "agent");
-    assert!(
-        result.is_err(),
-        "Double promotion should be rejected"
-    );
+    assert!(result.is_err(), "Double promotion should be rejected");
 
     match result.unwrap_err() {
         GargoyleError::Schema(msg) => {
@@ -413,7 +398,10 @@ fn test_7h_double_promotion_blocked() {
                 msg
             );
         }
-        other => panic!("Expected Schema error for double promotion, got: {:?}", other),
+        other => panic!(
+            "Expected Schema error for double promotion, got: {:?}",
+            other
+        ),
     }
 
     // Verify: claim still points to the first promoted entity (not changed)

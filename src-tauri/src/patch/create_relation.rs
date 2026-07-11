@@ -1,5 +1,5 @@
-use rusqlite::params;
 use crate::models::patch::CreateRelationPayload;
+use rusqlite::params;
 
 /// Creates a new relation between two entities in the database.
 ///
@@ -11,7 +11,9 @@ pub fn execute_create_relation(
     payload: &CreateRelationPayload,
 ) -> crate::error::Result<String> {
     let id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    let now = chrono::Utc::now()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string();
     let weight = payload.weight.unwrap_or(1.0);
 
     conn.execute(

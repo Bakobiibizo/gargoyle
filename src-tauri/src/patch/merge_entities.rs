@@ -103,10 +103,10 @@ pub fn execute_merge_entities(
     )?;
 
     // --- 4. Merge canonical_fields (target wins on conflict) ---
-    let source_fields: serde_json::Value =
-        serde_json::from_str(&source_fields_str).unwrap_or(serde_json::Value::Object(Default::default()));
-    let target_fields: serde_json::Value =
-        serde_json::from_str(&target_fields_str).unwrap_or(serde_json::Value::Object(Default::default()));
+    let source_fields: serde_json::Value = serde_json::from_str(&source_fields_str)
+        .unwrap_or(serde_json::Value::Object(Default::default()));
+    let target_fields: serde_json::Value = serde_json::from_str(&target_fields_str)
+        .unwrap_or(serde_json::Value::Object(Default::default()));
 
     let merged = merge_json_objects(&source_fields, &target_fields);
     let merged_str = serde_json::to_string(&merged)?;

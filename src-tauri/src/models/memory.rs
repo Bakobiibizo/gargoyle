@@ -175,7 +175,9 @@ impl ShortTermMemory {
         let age_hours = (Utc::now() - self.created_at).num_hours() as f64;
         let decay = (-self.decay_rate * age_hours).exp();
         let access_boost = (self.access_count as f64).ln_1p() * 0.1;
-        (self.relevance_score * decay + access_boost).min(1.0).max(0.0)
+        (self.relevance_score * decay + access_boost)
+            .min(1.0)
+            .max(0.0)
     }
 }
 

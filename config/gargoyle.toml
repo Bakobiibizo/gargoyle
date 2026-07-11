@@ -34,7 +34,8 @@ min_title_length_for_embedding = 4
 embedding_proximity_threshold = 0.92
 
 [indexer]
-use_real_embeddings = true
+# Network embeddings are opt-in. Set true in a deployment-specific config.
+use_real_embeddings = false
 embedder_url = "https://erasmus.ngrok.dev"
 embedding_model = "BAAI/bge-small-en-v1.5"
 

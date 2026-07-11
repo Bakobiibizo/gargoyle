@@ -1,3 +1,5 @@
+#![cfg(any())] // Retired with the removed analytics template catalog (6ab4325).
+
 // Load test: Run analytics-metric-tree 10 times with varied inputs.
 //
 // Phase 6E: Verifies graph growth under load, projection rebuild performance,
@@ -38,7 +40,11 @@ fn test_graph_growth_10_metric_trees() {
         };
 
         let output = run_template_full(&conn, &input).unwrap();
-        assert!(!output.run_id.is_empty(), "Run {} should produce a run_id", i + 1);
+        assert!(
+            !output.run_id.is_empty(),
+            "Run {} should produce a run_id",
+            i + 1
+        );
     }
 
     // Verify: ~50-100 metric entities created (7 per run x 10 runs = 70)

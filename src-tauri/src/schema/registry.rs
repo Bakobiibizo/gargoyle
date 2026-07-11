@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::config::GargoyleConfig;
 use crate::config::entity_type_config::EntityTypeDef;
+use crate::config::GargoyleConfig;
 use crate::error::{ErrorCode, ValidationError};
 use crate::schema::field_def::{FieldDef, FieldType};
 use crate::schema::version::SchemaVersion;
@@ -119,10 +119,7 @@ impl SchemaRegistry {
                         errors.push(ValidationError {
                             code: ErrorCode::MissingRequiredField,
                             field_path: format!("canonical_fields.{}", field_def.name),
-                            message: format!(
-                                "Required field '{}' is missing",
-                                field_def.name
-                            ),
+                            message: format!("Required field '{}' is missing", field_def.name),
                             expected: Some(format!("{:?}", field_def.field_type)),
                             actual: None,
                         });
@@ -151,10 +148,7 @@ impl SchemaRegistry {
                         errors.push(ValidationError {
                             code: ErrorCode::MissingRequiredField,
                             field_path: format!("canonical_fields.{}", field_def.name),
-                            message: format!(
-                                "Required field '{}' is missing",
-                                field_def.name
-                            ),
+                            message: format!("Required field '{}' is missing", field_def.name),
                             expected: Some(format!("{:?}", field_def.field_type)),
                             actual: None,
                         });
@@ -166,10 +160,7 @@ impl SchemaRegistry {
                         errors.push(ValidationError {
                             code: ErrorCode::MissingRequiredField,
                             field_path: format!("canonical_fields.{}", field_def.name),
-                            message: format!(
-                                "Required field '{}' is null",
-                                field_def.name
-                            ),
+                            message: format!("Required field '{}' is null", field_def.name),
                             expected: Some(format!("{:?}", field_def.field_type)),
                             actual: Some("null".to_string()),
                         });
@@ -177,12 +168,7 @@ impl SchemaRegistry {
                 }
                 Some(value) => {
                     // Field is present and non-null -- validate its type
-                    validate_field_type(
-                        &field_def.name,
-                        &field_def.field_type,
-                        value,
-                        &mut errors,
-                    );
+                    validate_field_type(&field_def.name, &field_def.field_type, value, &mut errors);
                 }
             }
         }
@@ -320,45 +306,38 @@ fn validate_field_type(
         FieldType::Json => {
             // Json type accepts any valid JSON value -- no type validation needed.
         }
-        FieldType::Array(items_type) => {
-            match value.as_array() {
-                Some(arr) => {
-                    for (i, item) in arr.iter().enumerate() {
-                        let item_field_name = format!("{}[{}]", field_name, i);
-                        let item_field_type = match items_type.as_str() {
-                            "string" => FieldType::String,
-                            "number" => FieldType::Number,
-                            "boolean" => FieldType::Boolean,
-                            "date" => FieldType::Date,
-                            "datetime" => FieldType::DateTime,
-                            "json" => FieldType::Json,
-                            _ => {
-                                continue;
-                            }
-                        };
-                        validate_field_type(
-                            &item_field_name,
-                            &item_field_type,
-                            item,
-                            errors,
-                        );
-                    }
-                }
-                None => {
-                    errors.push(ValidationError {
-                        code: ErrorCode::InvalidFieldType,
-                        field_path,
-                        message: format!(
-                            "Field '{}' expected array, got {}",
-                            field_name,
-                            json_type_name(value)
-                        ),
-                        expected: Some("array".to_string()),
-                        actual: Some(json_type_name(value).to_string()),
-                    });
+        FieldType::Array(items_type) => match value.as_array() {
+            Some(arr) => {
+                for (i, item) in arr.iter().enumerate() {
+                    let item_field_name = format!("{}[{}]", field_name, i);
+                    let item_field_type = match items_type.as_str() {
+                        "string" => FieldType::String,
+                        "number" => FieldType::Number,
+                        "boolean" => FieldType::Boolean,
+                        "date" => FieldType::Date,
+                        "datetime" => FieldType::DateTime,
+                        "json" => FieldType::Json,
+                        _ => {
+                            continue;
+                        }
+                    };
+                    validate_field_type(&item_field_name, &item_field_type, item, errors);
                 }
             }
-        }
+            None => {
+                errors.push(ValidationError {
+                    code: ErrorCode::InvalidFieldType,
+                    field_path,
+                    message: format!(
+                        "Field '{}' expected array, got {}",
+                        field_name,
+                        json_type_name(value)
+                    ),
+                    expected: Some("array".to_string()),
+                    actual: Some(json_type_name(value).to_string()),
+                });
+            }
+        },
         FieldType::EntityRef(_target_type) => {
             if !value.is_string() {
                 errors.push(ValidationError {
@@ -374,41 +353,39 @@ fn validate_field_type(
                 });
             }
         }
-        FieldType::EntityRefArray(_ref_type) => {
-            match value.as_array() {
-                Some(arr) => {
-                    for (i, item) in arr.iter().enumerate() {
-                        if !item.is_string() {
-                            errors.push(ValidationError {
-                                code: ErrorCode::InvalidFieldType,
-                                field_path: format!("canonical_fields.{}[{}]", field_name, i),
-                                message: format!(
-                                    "Field '{}[{}]' expected string (entity ID), got {}",
-                                    field_name,
-                                    i,
-                                    json_type_name(item)
-                                ),
-                                expected: Some("string (entity ID)".to_string()),
-                                actual: Some(json_type_name(item).to_string()),
-                            });
-                        }
+        FieldType::EntityRefArray(_ref_type) => match value.as_array() {
+            Some(arr) => {
+                for (i, item) in arr.iter().enumerate() {
+                    if !item.is_string() {
+                        errors.push(ValidationError {
+                            code: ErrorCode::InvalidFieldType,
+                            field_path: format!("canonical_fields.{}[{}]", field_name, i),
+                            message: format!(
+                                "Field '{}[{}]' expected string (entity ID), got {}",
+                                field_name,
+                                i,
+                                json_type_name(item)
+                            ),
+                            expected: Some("string (entity ID)".to_string()),
+                            actual: Some(json_type_name(item).to_string()),
+                        });
                     }
                 }
-                None => {
-                    errors.push(ValidationError {
-                        code: ErrorCode::InvalidFieldType,
-                        field_path,
-                        message: format!(
-                            "Field '{}' expected array of entity references, got {}",
-                            field_name,
-                            json_type_name(value)
-                        ),
-                        expected: Some("array".to_string()),
-                        actual: Some(json_type_name(value).to_string()),
-                    });
-                }
             }
-        }
+            None => {
+                errors.push(ValidationError {
+                    code: ErrorCode::InvalidFieldType,
+                    field_path,
+                    message: format!(
+                        "Field '{}' expected array of entity references, got {}",
+                        field_name,
+                        json_type_name(value)
+                    ),
+                    expected: Some("array".to_string()),
+                    actual: Some(json_type_name(value).to_string()),
+                });
+            }
+        },
     }
 }
 
@@ -430,8 +407,11 @@ mod tests {
     use serde_json::json;
 
     fn registry() -> SchemaRegistry {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../config");
         SchemaRegistry::from_entity_types(
-            crate::config::GargoyleConfig::defaults().entity_types,
+            crate::config::GargoyleConfig::load(&path)
+                .unwrap()
+                .entity_types,
         )
     }
 
@@ -531,14 +511,20 @@ mod tests {
     fn test_validate_empty_object_all_optional() {
         let reg = registry();
         let errors = reg.validate_canonical_fields("metric", 1, &json!({}));
-        assert!(errors.is_empty(), "All metric fields are optional, so empty object should pass");
+        assert!(
+            errors.is_empty(),
+            "All metric fields are optional, so empty object should pass"
+        );
     }
 
     #[test]
     fn test_validate_null_fields_all_optional() {
         let reg = registry();
         let errors = reg.validate_canonical_fields("metric", 1, &serde_json::Value::Null);
-        assert!(errors.is_empty(), "Null canonical_fields should pass when all fields are optional");
+        assert!(
+            errors.is_empty(),
+            "Null canonical_fields should pass when all fields are optional"
+        );
     }
 
     #[test]
@@ -551,7 +537,11 @@ mod tests {
             "data_source": "analytics"
         });
         let errors = reg.validate_canonical_fields("metric", 1, &fields);
-        assert!(errors.is_empty(), "Valid metric fields should produce no errors: {:?}", errors);
+        assert!(
+            errors.is_empty(),
+            "Valid metric fields should produce no errors: {:?}",
+            errors
+        );
     }
 
     #[test]
@@ -563,7 +553,11 @@ mod tests {
             "primary_metric": "conversion_rate"
         });
         let errors = reg.validate_canonical_fields("experiment", 1, &fields);
-        assert!(errors.is_empty(), "Valid experiment fields should produce no errors: {:?}", errors);
+        assert!(
+            errors.is_empty(),
+            "Valid experiment fields should produce no errors: {:?}",
+            errors
+        );
     }
 
     #[test]
@@ -575,7 +569,11 @@ mod tests {
             "confidence_level": "high"
         });
         let errors = reg.validate_canonical_fields("result", 1, &fields);
-        assert!(errors.is_empty(), "Valid result fields should produce no errors: {:?}", errors);
+        assert!(
+            errors.is_empty(),
+            "Valid result fields should produce no errors: {:?}",
+            errors
+        );
     }
 
     #[test]
@@ -599,7 +597,10 @@ mod tests {
             "another_unknown": 123
         });
         let errors = reg.validate_canonical_fields("metric", 1, &fields);
-        assert!(errors.is_empty(), "Unknown fields should be allowed for forward compatibility");
+        assert!(
+            errors.is_empty(),
+            "Unknown fields should be allowed for forward compatibility"
+        );
     }
 
     // -- validate_canonical_fields: type errors --
@@ -751,7 +752,10 @@ mod tests {
             "current_value": null
         });
         let errors = reg.validate_canonical_fields("metric", 1, &fields);
-        assert!(errors.is_empty(), "Null optional field should not produce error");
+        assert!(
+            errors.is_empty(),
+            "Null optional field should not produce error"
+        );
     }
 
     // -- global singleton --
@@ -792,15 +796,31 @@ mod tests {
     #[test]
     fn test_validate_date_valid_string() {
         let mut errors = Vec::new();
-        validate_field_type("start_date", &FieldType::Date, &json!("2025-01-15"), &mut errors);
-        assert!(errors.is_empty(), "ISO date string should be valid for Date type");
+        validate_field_type(
+            "start_date",
+            &FieldType::Date,
+            &json!("2025-01-15"),
+            &mut errors,
+        );
+        assert!(
+            errors.is_empty(),
+            "ISO date string should be valid for Date type"
+        );
     }
 
     #[test]
     fn test_validate_date_any_string_accepted() {
         let mut errors = Vec::new();
-        validate_field_type("start_date", &FieldType::Date, &json!("not-a-date"), &mut errors);
-        assert!(errors.is_empty(), "Lenient Date validation should accept any string");
+        validate_field_type(
+            "start_date",
+            &FieldType::Date,
+            &json!("not-a-date"),
+            &mut errors,
+        );
+        assert!(
+            errors.is_empty(),
+            "Lenient Date validation should accept any string"
+        );
     }
 
     #[test]
@@ -823,20 +843,36 @@ mod tests {
             &json!("2025-01-15T10:30:00Z"),
             &mut errors,
         );
-        assert!(errors.is_empty(), "ISO datetime string should be valid for DateTime type");
+        assert!(
+            errors.is_empty(),
+            "ISO datetime string should be valid for DateTime type"
+        );
     }
 
     #[test]
     fn test_validate_datetime_any_string_accepted() {
         let mut errors = Vec::new();
-        validate_field_type("created_at", &FieldType::DateTime, &json!("any-string"), &mut errors);
-        assert!(errors.is_empty(), "Lenient DateTime validation should accept any string");
+        validate_field_type(
+            "created_at",
+            &FieldType::DateTime,
+            &json!("any-string"),
+            &mut errors,
+        );
+        assert!(
+            errors.is_empty(),
+            "Lenient DateTime validation should accept any string"
+        );
     }
 
     #[test]
     fn test_validate_datetime_wrong_type() {
         let mut errors = Vec::new();
-        validate_field_type("created_at", &FieldType::DateTime, &json!(true), &mut errors);
+        validate_field_type(
+            "created_at",
+            &FieldType::DateTime,
+            &json!(true),
+            &mut errors,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::InvalidFieldType));
         assert!(errors[0].message.contains("datetime string"));
@@ -847,36 +883,56 @@ mod tests {
     #[test]
     fn test_validate_json_object() {
         let mut errors = Vec::new();
-        validate_field_type("metadata", &FieldType::Json, &json!({"key": "value"}), &mut errors);
-        assert!(errors.is_empty(), "JSON object should be valid for Json type");
+        validate_field_type(
+            "metadata",
+            &FieldType::Json,
+            &json!({"key": "value"}),
+            &mut errors,
+        );
+        assert!(
+            errors.is_empty(),
+            "JSON object should be valid for Json type"
+        );
     }
 
     #[test]
     fn test_validate_json_array() {
         let mut errors = Vec::new();
         validate_field_type("metadata", &FieldType::Json, &json!([1, 2, 3]), &mut errors);
-        assert!(errors.is_empty(), "JSON array should be valid for Json type");
+        assert!(
+            errors.is_empty(),
+            "JSON array should be valid for Json type"
+        );
     }
 
     #[test]
     fn test_validate_json_string() {
         let mut errors = Vec::new();
         validate_field_type("metadata", &FieldType::Json, &json!("hello"), &mut errors);
-        assert!(errors.is_empty(), "JSON string should be valid for Json type");
+        assert!(
+            errors.is_empty(),
+            "JSON string should be valid for Json type"
+        );
     }
 
     #[test]
     fn test_validate_json_number() {
         let mut errors = Vec::new();
         validate_field_type("metadata", &FieldType::Json, &json!(42), &mut errors);
-        assert!(errors.is_empty(), "JSON number should be valid for Json type");
+        assert!(
+            errors.is_empty(),
+            "JSON number should be valid for Json type"
+        );
     }
 
     #[test]
     fn test_validate_json_boolean() {
         let mut errors = Vec::new();
         validate_field_type("metadata", &FieldType::Json, &json!(true), &mut errors);
-        assert!(errors.is_empty(), "JSON boolean should be valid for Json type");
+        assert!(
+            errors.is_empty(),
+            "JSON boolean should be valid for Json type"
+        );
     }
 
     // -- validate_field_type: Array --
@@ -890,7 +946,10 @@ mod tests {
             &json!(["tag1", "tag2", "tag3"]),
             &mut errors,
         );
-        assert!(errors.is_empty(), "Array of strings should be valid for Array(string)");
+        assert!(
+            errors.is_empty(),
+            "Array of strings should be valid for Array(string)"
+        );
     }
 
     #[test]
@@ -902,7 +961,10 @@ mod tests {
             &json!([1, 2.5, 3]),
             &mut errors,
         );
-        assert!(errors.is_empty(), "Array of numbers should be valid for Array(number)");
+        assert!(
+            errors.is_empty(),
+            "Array of numbers should be valid for Array(number)"
+        );
     }
 
     #[test]
@@ -914,7 +976,10 @@ mod tests {
             &json!([]),
             &mut errors,
         );
-        assert!(errors.is_empty(), "Empty array should be valid for Array type");
+        assert!(
+            errors.is_empty(),
+            "Empty array should be valid for Array type"
+        );
     }
 
     #[test]
@@ -926,7 +991,11 @@ mod tests {
             &json!(["ok", 42, "also_ok"]),
             &mut errors,
         );
-        assert_eq!(errors.len(), 1, "One invalid element should produce one error");
+        assert_eq!(
+            errors.len(),
+            1,
+            "One invalid element should produce one error"
+        );
         assert!(matches!(errors[0].code, ErrorCode::InvalidFieldType));
         assert!(errors[0].field_path.contains("tags[1]"));
     }
@@ -956,7 +1025,10 @@ mod tests {
             &json!(["uuid-1", "uuid-2", "uuid-3"]),
             &mut errors,
         );
-        assert!(errors.is_empty(), "Array of string UUIDs should be valid for EntityRefArray");
+        assert!(
+            errors.is_empty(),
+            "Array of string UUIDs should be valid for EntityRefArray"
+        );
     }
 
     #[test]
@@ -968,7 +1040,10 @@ mod tests {
             &json!([]),
             &mut errors,
         );
-        assert!(errors.is_empty(), "Empty array should be valid for EntityRefArray");
+        assert!(
+            errors.is_empty(),
+            "Empty array should be valid for EntityRefArray"
+        );
     }
 
     #[test]
@@ -996,6 +1071,8 @@ mod tests {
         );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::InvalidFieldType));
-        assert!(errors[0].message.contains("expected array of entity references"));
+        assert!(errors[0]
+            .message
+            .contains("expected array of entity references"));
     }
 }

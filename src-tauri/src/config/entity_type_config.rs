@@ -70,13 +70,18 @@ impl FieldTypeConfig {
                 "Json" => FieldType::Json,
                 other => {
                     // Fallback: treat as String with a warning
-                    eprintln!("Warning: unknown simple field type '{}', treating as String", other);
+                    eprintln!(
+                        "Warning: unknown simple field type '{}', treating as String",
+                        other
+                    );
                     FieldType::String
                 }
             },
             FieldTypeConfig::Tagged(tagged) => match tagged {
                 TaggedFieldType::EntityRef(target) => FieldType::EntityRef(target.clone()),
-                TaggedFieldType::EntityRefArray(target) => FieldType::EntityRefArray(target.clone()),
+                TaggedFieldType::EntityRefArray(target) => {
+                    FieldType::EntityRefArray(target.clone())
+                }
                 TaggedFieldType::Array(items) => FieldType::Array(items.clone()),
                 TaggedFieldType::Enum(values) => FieldType::Enum(values.clone()),
             },
@@ -118,8 +123,8 @@ pub fn load_entity_types(dir: &Path) -> Result<HashMap<String, EntityTypeDef>, S
         let content = std::fs::read_to_string(&path)
             .map_err(|e| format!("Failed to read {:?}: {}", path, e))?;
 
-        let def: EntityTypeDef = toml::from_str(&content)
-            .map_err(|e| format!("Failed to parse {:?}: {}", path, e))?;
+        let def: EntityTypeDef =
+            toml::from_str(&content).map_err(|e| format!("Failed to parse {:?}: {}", path, e))?;
 
         types.insert(type_name, def);
     }

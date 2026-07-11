@@ -101,7 +101,8 @@ fn test_stale_timestamp_always_rejected() {
     assert!(result.is_err(), "Stale timestamp should be rejected");
     match result.unwrap_err() {
         GargoyleError::LockConflict { .. } => {}
-        GargoyleError::Validation(ve) if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {}
+        GargoyleError::Validation(ve)
+            if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {}
         other => panic!("Expected LockConflict, got: {:?}", other),
     }
 
@@ -158,11 +159,9 @@ fn test_100_stale_timestamps_always_rejected() {
         );
         match result.unwrap_err() {
             GargoyleError::LockConflict { .. } => {}
-            GargoyleError::Validation(ve) if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {}
-            other => panic!(
-                "Iteration {}: expected LockConflict, got: {:?}",
-                i, other
-            ),
+            GargoyleError::Validation(ve)
+                if matches!(ve.code, gargoyle_lib::error::ErrorCode::LockConflict) => {}
+            other => panic!("Iteration {}: expected LockConflict, got: {:?}", i, other),
         }
 
         // Verify entity unchanged

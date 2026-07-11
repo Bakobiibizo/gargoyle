@@ -1,0 +1,20 @@
+version = 1
+statuses = ["draft", "published", "archived"]
+
+[[fields]]
+name = "doc_type"
+type = "String"
+required = false
+description = "Document classification used by intake agents"
+
+[[fields]]
+name = "tags"
+type = { Array = "string" }
+required = false
+description = "Search and organization tags"
+
+[[fields]]
+name = "source_url"
+type = "String"
+required = false
+description = "Optional source URL"

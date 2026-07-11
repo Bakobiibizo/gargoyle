@@ -1,7 +1,7 @@
-pub mod schema_validator;
-pub mod status_validator;
 pub mod lock_validator;
 pub mod referential_validator;
+pub mod schema_validator;
+pub mod status_validator;
 
 use crate::error::ValidationError;
 use crate::schema::field_def::FieldDef;
@@ -106,12 +106,7 @@ where
 
     // Step 2: Status validation (only if a new status is provided)
     if let Some(new_s) = new_status {
-        let status_result = validate_status_transition(
-            entity_type,
-            current_status,
-            new_s,
-            reason,
-        );
+        let status_result = validate_status_transition(entity_type, current_status, new_s, reason);
         errors.extend(status_result.errors);
         warnings.extend(status_result.warnings);
     }
@@ -154,15 +149,17 @@ where
 ///
 /// The `lookup` parameter is generic so callers can pass closures that
 /// borrow non-`'static` data (e.g. a database connection reference).
-pub fn validate_create_claim<F>(
-    evidence_entity_id: &str,
-    lookup: &F,
-) -> Vec<ValidationError>
+pub fn validate_create_claim<F>(evidence_entity_id: &str, lookup: &F) -> Vec<ValidationError>
 where
     F: Fn(&str) -> Option<(String, Option<String>)>,
 {
     let mut errors = Vec::new();
-    validate_entity_exists(evidence_entity_id, "evidence_entity_id", lookup, &mut errors);
+    validate_entity_exists(
+        evidence_entity_id,
+        "evidence_entity_id",
+        lookup,
+        &mut errors,
+    );
     errors
 }
 
@@ -178,7 +175,10 @@ mod tests {
             "metric-1" => Some(("metric".to_string(), None)),
             "experiment-1" => Some(("experiment".to_string(), None)),
             "result-1" => Some(("result".to_string(), None)),
-            "deleted-1" => Some(("metric".to_string(), Some("2025-06-01T00:00:00Z".to_string()))),
+            "deleted-1" => Some((
+                "metric".to_string(),
+                Some("2025-06-01T00:00:00Z".to_string()),
+            )),
             _ => None,
         }
     }
@@ -235,8 +235,18 @@ mod tests {
             "current_value": 42.0,
             "trend": "up"
         });
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), Some("active"), &mock_lookup);
-        assert!(output.errors.is_empty(), "Expected no errors, got: {:?}", output.errors);
+        let output = validate_create_entity(
+            "metric",
+            &fields,
+            &metric_field_defs(),
+            Some("active"),
+            &mock_lookup,
+        );
+        assert!(
+            output.errors.is_empty(),
+            "Expected no errors, got: {:?}",
+            output.errors
+        );
         assert!(output.warnings.is_empty());
     }
 
@@ -246,7 +256,13 @@ mod tests {
             "current_value": "not_a_number",
             "trend": "sideways"
         });
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), Some("bogus"), &mock_lookup);
+        let output = validate_create_entity(
+            "metric",
+            &fields,
+            &metric_field_defs(),
+            Some("bogus"),
+            &mock_lookup,
+        );
         // schema errors: InvalidFieldType for current_value, InvalidEnumValue for trend
         // status error: InvalidStatusTransition for "bogus"
         assert_eq!(output.errors.len(), 3);
@@ -255,7 +271,8 @@ mod tests {
     #[test]
     fn test_create_entity_no_status() {
         let fields = json!({});
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
+        let output =
+            validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
         assert!(output.errors.is_empty());
     }
 
@@ -264,7 +281,8 @@ mod tests {
         let fields = json!({
             "related_experiment": "experiment-1"
         });
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
+        let output =
+            validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
         assert!(output.errors.is_empty());
     }
 
@@ -273,7 +291,8 @@ mod tests {
         let fields = json!({
             "related_experiment": "nonexistent"
         });
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
+        let output =
+            validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
         assert_eq!(output.errors.len(), 1);
         assert!(matches!(output.errors[0].code, ErrorCode::EntityNotFound));
     }
@@ -283,9 +302,13 @@ mod tests {
         let fields = json!({
             "related_experiment": "metric-1"
         });
-        let output = validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
+        let output =
+            validate_create_entity("metric", &fields, &metric_field_defs(), None, &mock_lookup);
         assert_eq!(output.errors.len(), 1);
-        assert!(matches!(output.errors[0].code, ErrorCode::EntityRefTypeMismatch));
+        assert!(matches!(
+            output.errors[0].code,
+            ErrorCode::EntityRefTypeMismatch
+        ));
     }
 
     // --- validate_update_entity ---
@@ -338,7 +361,11 @@ mod tests {
             &mock_lookup,
         );
         // Backward transitions are now soft constraints -- no errors
-        assert!(output.errors.is_empty(), "Expected no errors, got: {:?}", output.errors);
+        assert!(
+            output.errors.is_empty(),
+            "Expected no errors, got: {:?}",
+            output.errors
+        );
         // But there should be a warning
         assert_eq!(output.warnings.len(), 1);
         assert!(output.warnings[0].contains("Backward"));
@@ -379,7 +406,12 @@ mod tests {
         );
         // Errors: InvalidFieldType + LockConflict = 2
         // (backward transition without reason is now a warning, not an error)
-        assert_eq!(output.errors.len(), 2, "Expected 2 errors, got: {:?}", output.errors);
+        assert_eq!(
+            output.errors.len(),
+            2,
+            "Expected 2 errors, got: {:?}",
+            output.errors
+        );
         // Plus 1 warning for backward transition
         assert_eq!(output.warnings.len(), 1);
     }
@@ -388,13 +420,20 @@ mod tests {
 
     #[test]
     fn test_create_relation_valid() {
-        let errors = validate_create_relation("metric-1", "experiment-1", "related_to", &[], &mock_lookup);
+        let errors =
+            validate_create_relation("metric-1", "experiment-1", "related_to", &[], &mock_lookup);
         assert!(errors.is_empty());
     }
 
     #[test]
     fn test_create_relation_from_not_found() {
-        let errors = validate_create_relation("nonexistent", "experiment-1", "related_to", &[], &mock_lookup);
+        let errors = validate_create_relation(
+            "nonexistent",
+            "experiment-1",
+            "related_to",
+            &[],
+            &mock_lookup,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::EntityNotFound));
     }
@@ -402,14 +441,26 @@ mod tests {
     #[test]
     fn test_create_relation_custom_type_approved() {
         let approved = vec!["custom:depends_on".to_string()];
-        let errors = validate_create_relation("metric-1", "experiment-1", "custom:depends_on", &approved, &mock_lookup);
+        let errors = validate_create_relation(
+            "metric-1",
+            "experiment-1",
+            "custom:depends_on",
+            &approved,
+            &mock_lookup,
+        );
         assert!(errors.is_empty());
     }
 
     #[test]
     fn test_create_relation_custom_type_not_approved() {
         let approved = vec!["custom:depends_on".to_string()];
-        let errors = validate_create_relation("metric-1", "experiment-1", "custom:blocks", &approved, &mock_lookup);
+        let errors = validate_create_relation(
+            "metric-1",
+            "experiment-1",
+            "custom:blocks",
+            &approved,
+            &mock_lookup,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::RelationTypeNotApproved));
     }

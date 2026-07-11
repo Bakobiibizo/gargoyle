@@ -1,3 +1,5 @@
+#![cfg(any())] // Retired with the removed analytics template catalog (6ab4325).
+
 // Load test: Run 5 experiment-plan templates referencing the same metric.
 //
 // Phase 6E: Verifies concurrent-style template execution, entity integrity,
@@ -94,7 +96,11 @@ fn test_5_concurrent_experiment_plans() {
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(run_count, 5, "Expected 5 experiment-plan runs, got {}", run_count);
+    assert_eq!(
+        run_count, 5,
+        "Expected 5 experiment-plan runs, got {}",
+        run_count
+    );
 
     // Verify: No entity corruption (all experiments have correct entity_type)
     let corrupt_count: i64 = conn
@@ -189,10 +195,7 @@ fn test_concurrent_experiments_each_has_unique_title() {
         sorted.dedup();
         sorted.len()
     };
-    assert_eq!(
-        unique_titles, 5,
-        "All 5 experiment titles should be unique"
-    );
+    assert_eq!(unique_titles, 5, "All 5 experiment titles should be unique");
 }
 
 #[test]

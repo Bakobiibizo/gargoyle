@@ -101,11 +101,7 @@ fn create_entity_via_patch(
     };
 
     let result = apply_patch_set(conn, &patch_set)?;
-    let entity_id = result.applied[0]
-        .entity_id
-        .as_ref()
-        .unwrap()
-        .clone();
+    let entity_id = result.applied[0].entity_id.as_ref().unwrap().clone();
     let updated_at = get_entity_updated_at(conn, &entity_id);
     Ok((entity_id, updated_at))
 }
@@ -132,9 +128,13 @@ fn test_crud_lifecycle_all_22_types() {
     for entity_type in common::generators::ALL_ENTITY_TYPES {
         // Build valid canonical_fields for this type (deterministic, not proptest)
         let canonical_fields = match *entity_type {
-            "decision" => serde_json::json!({"owner_id": person_id, "decided_at": "2025-01-01", "rationale": "test rationale", "revisit_triggers": "Q2 review"}),
+            "decision" => {
+                serde_json::json!({"owner_id": person_id, "decided_at": "2025-01-01", "rationale": "test rationale", "revisit_triggers": "Q2 review"})
+            }
             "metric" => serde_json::json!({"current_value": 42.0}),
-            "experiment" => serde_json::json!({"hypothesis": "test", "primary_metric": "conversion_rate"}),
+            "experiment" => {
+                serde_json::json!({"hypothesis": "test", "primary_metric": "conversion_rate"})
+            }
             "result" => serde_json::json!({"outcome": "test"}),
             "task" => serde_json::json!({"effort_estimate": "2d"}),
             "project" => serde_json::json!({"objective": "Ship v2"}),
@@ -155,7 +155,9 @@ fn test_crud_lifecycle_all_22_types() {
             "event" => serde_json::json!({"event_type": "conference"}),
             "policy" => serde_json::json!({"policy_type": "compliance"}),
             "inbox_item" => serde_json::json!({"source_text": "Test inbox item"}),
-            "artifact_type" => serde_json::json!({"artifact_kind": "attachment", "uri_or_path": "/test/file.pdf"}),
+            "artifact_type" => {
+                serde_json::json!({"artifact_kind": "attachment", "uri_or_path": "/test/file.pdf"})
+            }
             "concept" => serde_json::json!({"definition": "Test concept"}),
             "commitment" => serde_json::json!({"owner_id": person_id}),
             "issue" => serde_json::json!({"severity": "medium"}),
@@ -213,8 +215,7 @@ fn test_crud_lifecycle_all_22_types() {
         // Verify status changed (if applicable)
         let current_status = get_entity_status(&conn, &entity_id);
         assert_eq!(
-            current_status,
-            second_status,
+            current_status, second_status,
             "Status should be updated for {}",
             entity_type
         );
@@ -284,12 +285,8 @@ fn test_status_forward_transitions_all_types() {
 
         // Forward transitions should always pass without reason (no errors)
         for i in 0..statuses.len().saturating_sub(1) {
-            let result = validate_status_transition(
-                entity_type,
-                Some(statuses[i]),
-                statuses[i + 1],
-                None,
-            );
+            let result =
+                validate_status_transition(entity_type, Some(statuses[i]), statuses[i + 1], None);
             assert!(
                 result.errors.is_empty(),
                 "Forward transition {} -> {} for {} should succeed without reason, got: {:?}",
@@ -538,15 +535,8 @@ fn test_cross_type_entity_ref_schema_validation() {
     );
 
     // note.context with wrong type should fail
-    let errors = reg.validate_canonical_fields(
-        "note",
-        1,
-        &serde_json::json!({"context": 42}),
-    );
-    assert!(
-        !errors.is_empty(),
-        "note.context with number should fail"
-    );
+    let errors = reg.validate_canonical_fields("note", 1, &serde_json::json!({"context": 42}));
+    assert!(!errors.is_empty(), "note.context with number should fail");
 
     // result.confidence_level (String) with wrong type
     let errors = reg.validate_canonical_fields(
@@ -642,6 +632,7 @@ fn test_cross_type_entity_ref_create_via_patch() {
 // =============================================================================
 
 #[test]
+#[ignore = "retired: analytics template assets were removed in 6ab4325"]
 fn test_template_prerequisite_chain() {
     use gargoyle_lib::services::template_runner::{check_prerequisites, get_template_definition};
 
@@ -746,6 +737,7 @@ fn test_template_prerequisite_chain() {
 // =============================================================================
 
 #[test]
+#[ignore = "retired: template catalog assets were removed in 6ab4325"]
 fn test_template_prerequisite_wave2b_dependencies() {
     use gargoyle_lib::services::template_runner::{check_prerequisites, get_template_definition};
 
@@ -779,55 +771,90 @@ fn test_template_prerequisite_wave2b_dependencies() {
 
     // Pre-create a person entity for decision owner_id EntityRef
     let (person_id, _) = create_entity_via_patch(
-        &conn, "person", "CEO", "manual",
+        &conn,
+        "person",
+        "CEO",
+        "manual",
         serde_json::json!({"role": "CEO"}),
         Some("active".to_string()),
-    ).expect("Failed to create person for decision owner_id");
+    )
+    .expect("Failed to create person for decision owner_id");
 
     // Create dependencies in order and verify prerequisites
     // 1. Create budget -> mkt-paid-ads-plan satisfied
     create_entity_via_patch(
-        &conn, "budget", "Q1 Budget", "manual",
+        &conn,
+        "budget",
+        "Q1 Budget",
+        "manual",
         serde_json::json!({"total_amount": 50000.0, "currency": "USD"}),
         Some("draft".to_string()),
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "mkt-paid-ads-plan").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "mkt-paid-ads-plan should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "mkt-paid-ads-plan should be satisfied"
+    );
 
     // 2. Create audience -> mkt-email-nurture-sequence satisfied
     create_entity_via_patch(
-        &conn, "audience", "Enterprise Buyers", "manual",
+        &conn,
+        "audience",
+        "Enterprise Buyers",
+        "manual",
         serde_json::json!({"segment_criteria": "Enterprise SaaS buyers"}),
         Some("draft".to_string()),
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "mkt-email-nurture-sequence").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "mkt-email-nurture-sequence should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "mkt-email-nurture-sequence should be satisfied"
+    );
 
     // 3. Create campaign -> mkt-launch-content-pack satisfied
     create_entity_via_patch(
-        &conn, "campaign", "Spring Launch", "manual",
+        &conn,
+        "campaign",
+        "Spring Launch",
+        "manual",
         serde_json::json!({"objective": "acquisition"}),
         Some("planning".to_string()),
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "mkt-launch-content-pack").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "mkt-launch-content-pack should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "mkt-launch-content-pack should be satisfied"
+    );
 
     // 4. Create channel -> mkt-social-distribution-plan satisfied
     create_entity_via_patch(
-        &conn, "channel", "Email Channel", "manual",
+        &conn,
+        "channel",
+        "Email Channel",
+        "manual",
         serde_json::json!({"channel_type": "email"}),
         Some("active".to_string()),
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "mkt-social-distribution-plan").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "mkt-social-distribution-plan should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "mkt-social-distribution-plan should be satisfied"
+    );
 
     // 5. Create decision -> strategy-messaging-architecture satisfied
     create_entity_via_patch(
-        &conn, "decision", "Pricing Decision", "manual",
+        &conn,
+        "decision",
+        "Pricing Decision",
+        "manual",
         serde_json::json!({
             "owner_id": person_id,
             "decided_at": "2025-01-15",
@@ -835,20 +862,31 @@ fn test_template_prerequisite_wave2b_dependencies() {
             "revisit_triggers": "market shift, competitor move"
         }),
         Some("pending".to_string()),
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "strategy-messaging-architecture").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "strategy-messaging-architecture should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "strategy-messaging-architecture should be satisfied"
+    );
 
     // 6. Create note -> mkt-editorial-calendar satisfied
     create_entity_via_patch(
-        &conn, "note", "Content Ideas", "manual",
+        &conn,
+        "note",
+        "Content Ideas",
+        "manual",
         serde_json::json!({}),
         None,
-    ).unwrap();
+    )
+    .unwrap();
 
     let results = check_prerequisites(&conn, "mkt-editorial-calendar").unwrap();
-    assert!(results.iter().all(|r| r.satisfied), "mkt-editorial-calendar should be satisfied");
+    assert!(
+        results.iter().all(|r| r.satisfied),
+        "mkt-editorial-calendar should be satisfied"
+    );
 }
 
 // =============================================================================
@@ -1628,9 +1666,13 @@ fn test_zero_panics_valid_input_all_types() {
 
     for entity_type in common::generators::ALL_ENTITY_TYPES {
         let canonical_fields = match *entity_type {
-            "decision" => serde_json::json!({"owner_id": person_id, "decided_at": "2025-01-01", "rationale": "reason", "revisit_triggers": "Q2"}),
+            "decision" => {
+                serde_json::json!({"owner_id": person_id, "decided_at": "2025-01-01", "rationale": "reason", "revisit_triggers": "Q2"})
+            }
             "metric" => serde_json::json!({"current_value": 42.0, "trend": "up"}),
-            "experiment" => serde_json::json!({"hypothesis": "test", "primary_metric": "conversion_rate"}),
+            "experiment" => {
+                serde_json::json!({"hypothesis": "test", "primary_metric": "conversion_rate"})
+            }
             "result" => serde_json::json!({"outcome": "test"}),
             "task" => serde_json::json!({"effort_estimate": "2d"}),
             "project" => serde_json::json!({"objective": "Ship v2"}),
@@ -1639,7 +1681,9 @@ fn test_zero_panics_valid_input_all_types() {
             "session" => serde_json::json!({"session_type": "planning"}),
             "campaign" => serde_json::json!({"objective": "acquisition"}),
             "audience" => serde_json::json!({"segment_criteria": "Enterprise SaaS"}),
-            "competitor" => serde_json::json!({"positioning": "Market leader", "website": "https://x.com"}),
+            "competitor" => {
+                serde_json::json!({"positioning": "Market leader", "website": "https://x.com"})
+            }
             "channel" => serde_json::json!({"channel_type": "email"}),
             "spec" => serde_json::json!({"spec_type": "product"}),
             "budget" => serde_json::json!({"total_amount": 50000.0, "currency": "USD"}),
@@ -1651,7 +1695,9 @@ fn test_zero_panics_valid_input_all_types() {
             "event" => serde_json::json!({"event_type": "webinar", "expected_attendees": 500}),
             "policy" => serde_json::json!({"policy_type": "compliance"}),
             "inbox_item" => serde_json::json!({"source_text": "Valid inbox item"}),
-            "artifact_type" => serde_json::json!({"artifact_kind": "link", "uri_or_path": "https://example.com"}),
+            "artifact_type" => {
+                serde_json::json!({"artifact_kind": "link", "uri_or_path": "https://example.com"})
+            }
             "concept" => serde_json::json!({"definition": "A valid concept"}),
             "commitment" => serde_json::json!({"owner_id": person_id}),
             "issue" => serde_json::json!({"severity": "high"}),
@@ -1688,6 +1734,7 @@ fn test_zero_panics_valid_input_all_types() {
 // =============================================================================
 
 #[test]
+#[ignore = "retired: template catalog assets were removed in 6ab4325"]
 fn test_foundational_templates_no_prerequisites() {
     use gargoyle_lib::services::template_runner::get_template_definition;
 
@@ -1702,12 +1749,13 @@ fn test_foundational_templates_no_prerequisites() {
     ];
 
     for key in &foundational {
-        let def = get_template_definition(key)
-            .unwrap_or_else(|| panic!("Template {} should exist", key));
+        let def =
+            get_template_definition(key).unwrap_or_else(|| panic!("Template {} should exist", key));
         assert!(
             def.prerequisites.is_empty(),
             "Foundational template {} should have no prerequisites, but has: {:?}",
-            key, def.prerequisites
+            key,
+            def.prerequisites
         );
     }
 }
@@ -1717,6 +1765,7 @@ fn test_foundational_templates_no_prerequisites() {
 // =============================================================================
 
 #[test]
+#[ignore = "retired: template catalog assets were removed in 6ab4325"]
 fn test_all_template_definitions_accessible() {
     use gargoyle_lib::services::template_runner::list_template_definitions;
 
@@ -1730,7 +1779,13 @@ fn test_all_template_definitions_accessible() {
     // Every template should have a non-empty key and version
     for t in &templates {
         assert!(!t.key.is_empty(), "Template key should not be empty");
-        assert!(!t.version.is_empty(), "Template version should not be empty");
-        assert!(!t.category.is_empty(), "Template category should not be empty");
+        assert!(
+            !t.version.is_empty(),
+            "Template version should not be empty"
+        );
+        assert!(
+            !t.category.is_empty(),
+            "Template category should not be empty"
+        );
     }
 }

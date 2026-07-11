@@ -9,9 +9,7 @@
 
 mod common;
 
-use gargoyle_lib::services::graph_builder::{
-    get_entity_graph, get_related_entities,
-};
+use gargoyle_lib::services::graph_builder::{get_entity_graph, get_related_entities};
 use rusqlite::{params, Connection};
 use std::collections::HashSet;
 
@@ -36,13 +34,7 @@ fn insert_entity(conn: &Connection, id: &str, entity_type: &str, title: &str) {
     .expect("Failed to insert FTS row");
 }
 
-fn insert_relation(
-    conn: &Connection,
-    id: &str,
-    from_id: &str,
-    to_id: &str,
-    relation_type: &str,
-) {
+fn insert_relation(conn: &Connection, id: &str, from_id: &str, to_id: &str, relation_type: &str) {
     let now = chrono::Utc::now()
         .format("%Y-%m-%dT%H:%M:%S%.3fZ")
         .to_string();
@@ -121,16 +113,15 @@ fn test_8b_evidence_for_result_metric() {
     assert_eq!(rel_type, "evidence_for");
 
     // Verify: graph traversal from result finds metric
-    let graph = get_entity_graph(&conn, "res-1", 1)
-        .expect("get_entity_graph should succeed");
+    let graph = get_entity_graph(&conn, "res-1", 1).expect("get_entity_graph should succeed");
     assert_eq!(graph.root.entity_id, "res-1");
     assert_eq!(graph.nodes.len(), 1);
     assert_eq!(graph.nodes[0].entity_id, "mrr-2");
     assert_eq!(graph.nodes[0].entity_type, "metric");
 
     // Verify: graph traversal from metric finds result
-    let graph_reverse = get_entity_graph(&conn, "mrr-2", 1)
-        .expect("get_entity_graph reverse should succeed");
+    let graph_reverse =
+        get_entity_graph(&conn, "mrr-2", 1).expect("get_entity_graph reverse should succeed");
     assert_eq!(graph_reverse.root.entity_id, "mrr-2");
     assert_eq!(graph_reverse.nodes.len(), 1);
     assert_eq!(graph_reverse.nodes[0].entity_id, "res-1");
@@ -155,8 +146,7 @@ fn test_8c_tests_experiment_metric() {
     insert_relation(&conn, "rel-8c", "exp-2", "mrr-3", "tests");
 
     // Verify: correct relation_type in graph
-    let graph = get_entity_graph(&conn, "exp-2", 1)
-        .expect("get_entity_graph should succeed");
+    let graph = get_entity_graph(&conn, "exp-2", 1).expect("get_entity_graph should succeed");
 
     assert_eq!(graph.root.entity_id, "exp-2");
     assert_eq!(graph.root.entity_type, "experiment");
@@ -170,8 +160,8 @@ fn test_8c_tests_experiment_metric() {
     assert_eq!(graph.edges[0].to_id, "mrr-3");
 
     // Verify via get_related_entities with type filter
-    let related = get_related_entities(&conn, "exp-2", "tests")
-        .expect("get_related_entities should succeed");
+    let related =
+        get_related_entities(&conn, "exp-2", "tests").expect("get_related_entities should succeed");
     assert_eq!(related.len(), 1);
     assert_eq!(related[0].entity_id, "mrr-3");
 
@@ -196,27 +186,43 @@ fn test_8d_graph_traversal_multiple_relation_types() {
     insert_entity(&conn, "m2", "metric", "ARPU");
 
     // Create various relation types
-    insert_relation(&conn, "rel-d1", "e1", "m1", "measures");       // experiment measures metric
-    insert_relation(&conn, "rel-d2", "e1", "m2", "tests");          // experiment tests metric
-    insert_relation(&conn, "rel-d3", "r1", "m1", "evidence_for");   // result evidence_for metric
-    insert_relation(&conn, "rel-d4", "m1", "m2", "related_to");     // metric related_to metric
+    insert_relation(&conn, "rel-d1", "e1", "m1", "measures"); // experiment measures metric
+    insert_relation(&conn, "rel-d2", "e1", "m2", "tests"); // experiment tests metric
+    insert_relation(&conn, "rel-d3", "r1", "m1", "evidence_for"); // result evidence_for metric
+    insert_relation(&conn, "rel-d4", "m1", "m2", "related_to"); // metric related_to metric
 
     // Traverse from m1 with depth=2: should find all connected entities
-    let graph = get_entity_graph(&conn, "m1", 2)
-        .expect("get_entity_graph should succeed");
+    let graph = get_entity_graph(&conn, "m1", 2).expect("get_entity_graph should succeed");
 
     assert_eq!(graph.root.entity_id, "m1");
 
     let node_ids: HashSet<&str> = graph.nodes.iter().map(|n| n.entity_id.as_str()).collect();
-    assert!(node_ids.contains("e1"), "Should find experiment via measures relation");
-    assert!(node_ids.contains("r1"), "Should find result via evidence_for relation");
-    assert!(node_ids.contains("m2"), "Should find metric via related_to relation");
-    assert_eq!(node_ids.len(), 3, "Should find exactly 3 connected entities");
+    assert!(
+        node_ids.contains("e1"),
+        "Should find experiment via measures relation"
+    );
+    assert!(
+        node_ids.contains("r1"),
+        "Should find result via evidence_for relation"
+    );
+    assert!(
+        node_ids.contains("m2"),
+        "Should find metric via related_to relation"
+    );
+    assert_eq!(
+        node_ids.len(),
+        3,
+        "Should find exactly 3 connected entities"
+    );
 
     // Verify all 4 edges are present
     assert_eq!(graph.edges.len(), 4);
 
-    let edge_types: HashSet<&str> = graph.edges.iter().map(|e| e.relation_type.as_str()).collect();
+    let edge_types: HashSet<&str> = graph
+        .edges
+        .iter()
+        .map(|e| e.relation_type.as_str())
+        .collect();
     assert!(edge_types.contains("measures"));
     assert!(edge_types.contains("tests"));
     assert!(edge_types.contains("evidence_for"));
@@ -242,35 +248,43 @@ fn test_8e_graph_traversal_respects_depth() {
     insert_relation(&conn, "rel-cd", "chain-c", "chain-d", "tests");
 
     // Depth=1: only B found
-    let graph_d1 = get_entity_graph(&conn, "chain-a", 1)
-        .expect("depth=1 should succeed");
-    let ids_d1: HashSet<&str> = graph_d1.nodes.iter().map(|n| n.entity_id.as_str()).collect();
+    let graph_d1 = get_entity_graph(&conn, "chain-a", 1).expect("depth=1 should succeed");
+    let ids_d1: HashSet<&str> = graph_d1
+        .nodes
+        .iter()
+        .map(|n| n.entity_id.as_str())
+        .collect();
     assert!(ids_d1.contains("chain-b"), "Depth 1: should find B");
     assert!(!ids_d1.contains("chain-c"), "Depth 1: should NOT find C");
     assert!(!ids_d1.contains("chain-d"), "Depth 1: should NOT find D");
     assert_eq!(ids_d1.len(), 1);
 
     // Depth=2: B and C found
-    let graph_d2 = get_entity_graph(&conn, "chain-a", 2)
-        .expect("depth=2 should succeed");
-    let ids_d2: HashSet<&str> = graph_d2.nodes.iter().map(|n| n.entity_id.as_str()).collect();
+    let graph_d2 = get_entity_graph(&conn, "chain-a", 2).expect("depth=2 should succeed");
+    let ids_d2: HashSet<&str> = graph_d2
+        .nodes
+        .iter()
+        .map(|n| n.entity_id.as_str())
+        .collect();
     assert!(ids_d2.contains("chain-b"), "Depth 2: should find B");
     assert!(ids_d2.contains("chain-c"), "Depth 2: should find C");
     assert!(!ids_d2.contains("chain-d"), "Depth 2: should NOT find D");
     assert_eq!(ids_d2.len(), 2);
 
     // Depth=3: B, C, and D found
-    let graph_d3 = get_entity_graph(&conn, "chain-a", 3)
-        .expect("depth=3 should succeed");
-    let ids_d3: HashSet<&str> = graph_d3.nodes.iter().map(|n| n.entity_id.as_str()).collect();
+    let graph_d3 = get_entity_graph(&conn, "chain-a", 3).expect("depth=3 should succeed");
+    let ids_d3: HashSet<&str> = graph_d3
+        .nodes
+        .iter()
+        .map(|n| n.entity_id.as_str())
+        .collect();
     assert!(ids_d3.contains("chain-b"), "Depth 3: should find B");
     assert!(ids_d3.contains("chain-c"), "Depth 3: should find C");
     assert!(ids_d3.contains("chain-d"), "Depth 3: should find D");
     assert_eq!(ids_d3.len(), 3);
 
     // Depth=0: no neighbors found, only root
-    let graph_d0 = get_entity_graph(&conn, "chain-a", 0)
-        .expect("depth=0 should succeed");
+    let graph_d0 = get_entity_graph(&conn, "chain-a", 0).expect("depth=0 should succeed");
     assert!(graph_d0.nodes.is_empty(), "Depth 0: no neighbors");
     assert!(graph_d0.edges.is_empty(), "Depth 0: no edges");
     assert_eq!(graph_d0.root.entity_id, "chain-a");
@@ -301,8 +315,7 @@ fn test_8f_related_to_creates_valid_relation() {
     assert_eq!(rel_type, "related_to");
 
     // Verify: appears in graph traversal
-    let graph = get_entity_graph(&conn, "m-rt", 1)
-        .expect("get_entity_graph should succeed");
+    let graph = get_entity_graph(&conn, "m-rt", 1).expect("get_entity_graph should succeed");
     assert_eq!(graph.nodes.len(), 1);
     assert_eq!(graph.nodes[0].entity_id, "e-rt");
     assert_eq!(graph.edges.len(), 1);

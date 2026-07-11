@@ -287,7 +287,10 @@ fn test_5g_non_blocking_creation() {
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(count, 2, "Both entities must exist -- creation is never blocked");
+    assert_eq!(
+        count, 2,
+        "Both entities must exist -- creation is never blocked"
+    );
 
     // Dedup runs post-commit, returns suggestions but does not delete/block
     let suggestions = DedupPipeline::check_for_duplicates(&conn, "m-nb2").unwrap();
@@ -304,10 +307,7 @@ fn test_5g_non_blocking_creation() {
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(
-        count_after, 2,
-        "Dedup must never delete or block entities"
-    );
+    assert_eq!(count_after, 2, "Dedup must never delete or block entities");
 }
 
 #[test]
@@ -381,7 +381,10 @@ fn test_5i_resolve_suggestion_dismissed() {
     insert_entity(&conn, "m-r2", "metric", "Resolve Test");
 
     let suggestions = DedupPipeline::check_for_duplicates(&conn, "m-r2").unwrap();
-    assert!(!suggestions.is_empty(), "Should have suggestions to resolve");
+    assert!(
+        !suggestions.is_empty(),
+        "Should have suggestions to resolve"
+    );
 
     let suggestion_id = &suggestions[0].suggestion_id;
 
@@ -436,10 +439,7 @@ fn test_5i_resolve_suggestion_invalid_status() {
 
     let result =
         DedupPipeline::resolve_suggestion(&conn, &suggestions[0].suggestion_id, "bogus_status");
-    assert!(
-        result.is_err(),
-        "Invalid status should return an error"
-    );
+    assert!(result.is_err(), "Invalid status should return an error");
 }
 
 #[test]

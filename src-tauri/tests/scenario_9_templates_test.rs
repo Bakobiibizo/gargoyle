@@ -1,3 +1,5 @@
+#![cfg(any())] // Retired with the removed analytics template catalog (6ab4325).
+
 // Scenario 9: Template chain integration tests
 //
 // Tests the 3-template chain end-to-end:
@@ -57,10 +59,7 @@ fn pick_experiment_id(output: &TemplateOutput) -> String {
 }
 
 /// Helper: run the experiment-plan template.
-fn run_experiment_plan(
-    conn: &rusqlite::Connection,
-    metric_id: &str,
-) -> TemplateOutput {
+fn run_experiment_plan(conn: &rusqlite::Connection, metric_id: &str) -> TemplateOutput {
     let input = TemplateInput {
         template_key: "analytics-experiment-plan".to_string(),
         params: json!({
@@ -74,10 +73,7 @@ fn run_experiment_plan(
 }
 
 /// Helper: run the anomaly-investigation template.
-fn run_anomaly_investigation(
-    conn: &rusqlite::Connection,
-    experiment_id: &str,
-) -> TemplateOutput {
+fn run_anomaly_investigation(conn: &rusqlite::Connection, experiment_id: &str) -> TemplateOutput {
     let input = TemplateInput {
         template_key: "analytics-anomaly-detection-investigation".to_string(),
         params: json!({
@@ -242,7 +238,10 @@ fn test_full_3_template_chain() {
     assert_eq!(object, "last_30_days");
     assert!((confidence - 0.5).abs() < f64::EPSILON);
     assert_eq!(evidence_eid, *result_entity_id);
-    assert!(!subject.is_empty(), "Claim subject should be the metric title");
+    assert!(
+        !subject.is_empty(),
+        "Claim subject should be the metric title"
+    );
 
     // Verify all 3 runs exist in the database
     let run_count: usize = conn
@@ -847,10 +846,7 @@ fn test_experiment_plan_with_nonexistent_metric() {
     };
 
     let result = run_template_full(&conn, &input);
-    assert!(
-        result.is_err(),
-        "Should fail when metric_id doesn't exist"
-    );
+    assert!(result.is_err(), "Should fail when metric_id doesn't exist");
 }
 
 #[test]
@@ -950,7 +946,8 @@ fn test_anomaly_investigation_result_has_correct_canonical_fields() {
     let cf: serde_json::Value = serde_json::from_str(&canonical_fields_str).unwrap();
     assert_eq!(cf["outcome"], "Investigation pending");
     assert_eq!(cf["confidence_level"], "low");
-    let data_summary: serde_json::Value = serde_json::from_str(cf["data_summary"].as_str().unwrap()).unwrap();
+    let data_summary: serde_json::Value =
+        serde_json::from_str(cf["data_summary"].as_str().unwrap()).unwrap();
     assert_eq!(data_summary["methodology"], "time_series_comparison");
 }
 

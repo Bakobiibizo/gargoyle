@@ -230,7 +230,10 @@ fn test_4c_backward_transition_via_patch_with_reason() {
     };
 
     let result = apply_patch_set(&conn, &update_set);
-    assert!(result.is_ok(), "Backward transition with reason should succeed");
+    assert!(
+        result.is_ok(),
+        "Backward transition with reason should succeed"
+    );
 
     let entity = StoreService::get_entity(&conn, &entity_id).unwrap();
     assert_eq!(entity.status, Some("running".to_string()));
@@ -257,11 +260,7 @@ fn test_4d_backward_transition_without_reason_succeeds_with_warning() {
         result.errors
     );
     // But there should be a warning
-    assert_eq!(
-        result.warnings.len(),
-        1,
-        "Should have exactly one warning"
-    );
+    assert_eq!(result.warnings.len(), 1, "Should have exactly one warning");
     assert!(
         result.warnings[0].contains("Backward"),
         "Warning should mention backward transition: {}",
@@ -328,12 +327,7 @@ fn test_4d_backward_transition_whitespace_reason_warns() {
 fn test_4e_invalid_status_value_for_entity_type() {
     // "completed" is not a valid experiment status
     // (valid: draft, running, concluded, archived)
-    let result = validate_status_transition(
-        "experiment",
-        Some("draft"),
-        "completed",
-        None,
-    );
+    let result = validate_status_transition("experiment", Some("draft"), "completed", None);
 
     assert!(
         !result.errors.is_empty(),
@@ -377,18 +371,16 @@ fn test_4e_invalid_status_value_for_entity_type() {
 #[test]
 fn test_4e_invalid_status_from_null() {
     // "completed" is also invalid when transitioning from null
-    let result = validate_status_transition(
-        "experiment",
-        None,
-        "completed",
-        None,
-    );
+    let result = validate_status_transition("experiment", None, "completed", None);
 
     assert!(
         !result.errors.is_empty(),
         "Should reject invalid status 'completed' even from null"
     );
-    assert!(matches!(result.errors[0].code, ErrorCode::InvalidStatusTransition));
+    assert!(matches!(
+        result.errors[0].code,
+        ErrorCode::InvalidStatusTransition
+    ));
 }
 
 // =============================================================================
@@ -397,12 +389,7 @@ fn test_4e_invalid_status_from_null() {
 
 #[test]
 fn test_4f_idempotent_same_status() {
-    let result = validate_status_transition(
-        "experiment",
-        Some("running"),
-        "running",
-        None,
-    );
+    let result = validate_status_transition("experiment", Some("running"), "running", None);
 
     assert!(
         result.errors.is_empty(),
@@ -416,12 +403,7 @@ fn test_4f_idempotent_same_status() {
 fn test_4f_idempotent_all_experiment_statuses() {
     // Verify idempotent transitions for all valid experiment statuses
     for status in &["draft", "running", "concluded", "archived"] {
-        let result = validate_status_transition(
-            "experiment",
-            Some(status),
-            status,
-            None,
-        );
+        let result = validate_status_transition("experiment", Some(status), status, None);
         assert!(
             result.errors.is_empty(),
             "{} -> {} should be idempotent: {:?}",
@@ -473,12 +455,7 @@ fn test_4f_idempotent_via_patch() {
 #[test]
 fn test_4g_null_to_first_status() {
     // null -> "draft" should be valid for any entity type
-    let result = validate_status_transition(
-        "experiment",
-        None,
-        "draft",
-        None,
-    );
+    let result = validate_status_transition("experiment", None, "draft", None);
 
     assert!(
         result.errors.is_empty(),
@@ -492,12 +469,7 @@ fn test_4g_null_to_first_status() {
 fn test_4g_null_to_any_valid_status() {
     // null -> any valid status should succeed for experiment
     for status in &["draft", "running", "concluded", "archived"] {
-        let result = validate_status_transition(
-            "experiment",
-            None,
-            status,
-            None,
-        );
+        let result = validate_status_transition("experiment", None, status, None);
         assert!(
             result.errors.is_empty(),
             "null -> {} should be valid for experiment: {:?}",
@@ -591,7 +563,10 @@ fn test_metric_backward_paused_to_active_with_reason() {
 #[test]
 fn test_result_forward_preliminary_to_final() {
     let result = validate_status_transition("result", Some("preliminary"), "final", None);
-    assert!(result.errors.is_empty(), "preliminary -> final should be valid");
+    assert!(
+        result.errors.is_empty(),
+        "preliminary -> final should be valid"
+    );
     assert!(result.warnings.is_empty());
 }
 

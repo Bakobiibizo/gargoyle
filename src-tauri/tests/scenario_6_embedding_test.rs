@@ -74,7 +74,8 @@ fn test_6a_basic_semantic_search() {
     // and compared via cosine similarity. Use the exact entity embedding text
     // format (title + " " + body_md + " " + canonical_fields) to guarantee
     // at least one strong match.
-    let results = IndexerService::search_similar(&conn, "Revenue Growth Rate  {}", 5, None).unwrap();
+    let results =
+        IndexerService::search_similar(&conn, "Revenue Growth Rate  {}", 5, None).unwrap();
 
     assert!(
         !results.is_empty(),
@@ -117,13 +118,9 @@ fn test_6b_empty_results_nonsensical_query() {
 
     // Search with a nonsensical query and a HIGH threshold
     // With mock hash embeddings, random text should produce low similarity
-    let results = IndexerService::search_similar(
-        &conn,
-        "xyzzy_qqq_nonsense_zxcvbn_12345",
-        10,
-        Some(0.99),
-    )
-    .unwrap();
+    let results =
+        IndexerService::search_similar(&conn, "xyzzy_qqq_nonsense_zxcvbn_12345", 10, Some(0.99))
+            .unwrap();
 
     // With a 0.99 threshold, the nonsensical query should match nothing
     assert!(
@@ -133,13 +130,8 @@ fn test_6b_empty_results_nonsensical_query() {
     );
 
     // Without threshold, it should still not crash and should return results
-    let results_no_threshold = IndexerService::search_similar(
-        &conn,
-        "xyzzy_qqq_nonsense_zxcvbn_12345",
-        10,
-        None,
-    )
-    .unwrap();
+    let results_no_threshold =
+        IndexerService::search_similar(&conn, "xyzzy_qqq_nonsense_zxcvbn_12345", 10, None).unwrap();
 
     // Should not crash -- just return whatever (possibly with low scores)
     // The key assertion is that this does not panic or error
@@ -211,8 +203,7 @@ fn test_6d_threshold_filtering() {
     let query = "AAA Metric Alpha {}";
 
     // With threshold=0.8, only high-similarity results pass
-    let high_threshold =
-        IndexerService::search_similar(&conn, query, 10, Some(0.8)).unwrap();
+    let high_threshold = IndexerService::search_similar(&conn, query, 10, Some(0.8)).unwrap();
 
     // All returned results must meet the threshold
     for r in &high_threshold {
@@ -261,8 +252,7 @@ fn test_6e_service_isolation() {
 
     // If dedup pipeline stage 3 works, it is using IndexerService internally
     let suggestions =
-        gargoyle_lib::services::dedup::DedupPipeline::check_for_duplicates(&conn, "iso-2")
-            .unwrap();
+        gargoyle_lib::services::dedup::DedupPipeline::check_for_duplicates(&conn, "iso-2").unwrap();
 
     // The exact match will be found by stage 1. The embedding match (stage 3) is
     // deduplicated against already-found IDs. This confirms the pipeline integrates
@@ -409,8 +399,7 @@ fn test_6_bonus_search_excludes_deleted() {
     )
     .unwrap();
 
-    let results =
-        IndexerService::search_similar(&conn, "Deleted Metric {}", 10, None).unwrap();
+    let results = IndexerService::search_similar(&conn, "Deleted Metric {}", 10, None).unwrap();
     assert!(
         results.is_empty(),
         "Soft-deleted entities should not appear in similarity search"

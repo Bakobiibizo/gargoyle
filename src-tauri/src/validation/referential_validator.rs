@@ -197,7 +197,10 @@ mod tests {
             "entity-1" => Some(("metric".to_string(), None)),
             "entity-2" => Some(("experiment".to_string(), None)),
             "entity-3" => Some(("result".to_string(), None)),
-            "deleted-entity" => Some(("metric".to_string(), Some("2025-01-01T00:00:00Z".to_string()))),
+            "deleted-entity" => Some((
+                "metric".to_string(),
+                Some("2025-01-01T00:00:00Z".to_string()),
+            )),
             "wrong-type" => Some(("experiment".to_string(), None)),
             _ => None,
         }
@@ -207,13 +210,15 @@ mod tests {
 
     #[test]
     fn test_valid_relation() {
-        let errors = validate_relation_refs("entity-1", "entity-2", "related_to", &[], &mock_lookup);
+        let errors =
+            validate_relation_refs("entity-1", "entity-2", "related_to", &[], &mock_lookup);
         assert!(errors.is_empty());
     }
 
     #[test]
     fn test_relation_from_not_found() {
-        let errors = validate_relation_refs("nonexistent", "entity-2", "related_to", &[], &mock_lookup);
+        let errors =
+            validate_relation_refs("nonexistent", "entity-2", "related_to", &[], &mock_lookup);
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::EntityNotFound));
         assert_eq!(errors[0].field_path, "from_id");
@@ -221,7 +226,8 @@ mod tests {
 
     #[test]
     fn test_relation_to_not_found() {
-        let errors = validate_relation_refs("entity-1", "nonexistent", "related_to", &[], &mock_lookup);
+        let errors =
+            validate_relation_refs("entity-1", "nonexistent", "related_to", &[], &mock_lookup);
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::EntityNotFound));
         assert_eq!(errors[0].field_path, "to_id");
@@ -235,14 +241,26 @@ mod tests {
 
     #[test]
     fn test_relation_from_deleted() {
-        let errors = validate_relation_refs("deleted-entity", "entity-2", "related_to", &[], &mock_lookup);
+        let errors = validate_relation_refs(
+            "deleted-entity",
+            "entity-2",
+            "related_to",
+            &[],
+            &mock_lookup,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::EntityDeleted));
     }
 
     #[test]
     fn test_relation_to_deleted() {
-        let errors = validate_relation_refs("entity-1", "deleted-entity", "related_to", &[], &mock_lookup);
+        let errors = validate_relation_refs(
+            "entity-1",
+            "deleted-entity",
+            "related_to",
+            &[],
+            &mock_lookup,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::EntityDeleted));
     }
@@ -250,14 +268,26 @@ mod tests {
     #[test]
     fn test_custom_relation_type_approved() {
         let approved = vec!["custom:depends_on".to_string(), "custom:blocks".to_string()];
-        let errors = validate_relation_refs("entity-1", "entity-2", "custom:depends_on", &approved, &mock_lookup);
+        let errors = validate_relation_refs(
+            "entity-1",
+            "entity-2",
+            "custom:depends_on",
+            &approved,
+            &mock_lookup,
+        );
         assert!(errors.is_empty());
     }
 
     #[test]
     fn test_custom_relation_type_not_approved() {
         let approved = vec!["custom:depends_on".to_string()];
-        let errors = validate_relation_refs("entity-1", "entity-2", "custom:unknown", &approved, &mock_lookup);
+        let errors = validate_relation_refs(
+            "entity-1",
+            "entity-2",
+            "custom:unknown",
+            &approved,
+            &mock_lookup,
+        );
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::RelationTypeNotApproved));
     }
@@ -282,7 +312,8 @@ mod tests {
     #[test]
     fn test_relates_to_typo_rejected() {
         // "relates_to" is a common typo for the canonical "related_to"
-        let errors = validate_relation_refs("entity-1", "entity-2", "relates_to", &[], &mock_lookup);
+        let errors =
+            validate_relation_refs("entity-1", "entity-2", "relates_to", &[], &mock_lookup);
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::UnknownRelationType));
     }
@@ -291,11 +322,18 @@ mod tests {
     fn test_custom_relation_type_goes_through_approval_check() {
         // "custom:sponsors" should go through custom type approval, not canonical check
         let approved = vec!["custom:sponsors".to_string()];
-        let errors = validate_relation_refs("entity-1", "entity-2", "custom:sponsors", &approved, &mock_lookup);
+        let errors = validate_relation_refs(
+            "entity-1",
+            "entity-2",
+            "custom:sponsors",
+            &approved,
+            &mock_lookup,
+        );
         assert!(errors.is_empty());
 
         // Unapproved custom type should fail with RelationTypeNotApproved, not UnknownRelationType
-        let errors = validate_relation_refs("entity-1", "entity-2", "custom:sponsors", &[], &mock_lookup);
+        let errors =
+            validate_relation_refs("entity-1", "entity-2", "custom:sponsors", &[], &mock_lookup);
         assert_eq!(errors.len(), 1);
         assert!(matches!(errors[0].code, ErrorCode::RelationTypeNotApproved));
     }
@@ -303,7 +341,13 @@ mod tests {
     #[test]
     fn test_builtin_relation_type_not_checked_against_custom_list() {
         let approved = vec![];
-        let errors = validate_relation_refs("entity-1", "entity-2", "related_to", &approved, &mock_lookup);
+        let errors = validate_relation_refs(
+            "entity-1",
+            "entity-2",
+            "related_to",
+            &approved,
+            &mock_lookup,
+        );
         assert!(errors.is_empty());
     }
 
@@ -311,9 +355,17 @@ mod tests {
     fn test_all_canonical_types_accepted() {
         let canonical = &GargoyleConfig::global().canonical_relation_types;
         for relation_type in canonical {
-            let errors = validate_relation_refs("entity-1", "entity-2", relation_type, &[], &mock_lookup);
-            let type_errors: Vec<_> = errors.iter().filter(|e| e.field_path == "relation_type").collect();
-            assert!(type_errors.is_empty(), "Canonical type '{}' should be accepted", relation_type);
+            let errors =
+                validate_relation_refs("entity-1", "entity-2", relation_type, &[], &mock_lookup);
+            let type_errors: Vec<_> = errors
+                .iter()
+                .filter(|e| e.field_path == "relation_type")
+                .collect();
+            assert!(
+                type_errors.is_empty(),
+                "Canonical type '{}' should be accepted",
+                relation_type
+            );
         }
     }
 

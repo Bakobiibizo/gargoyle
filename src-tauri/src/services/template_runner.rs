@@ -3319,7 +3319,10 @@ fn generate_strategy_pillars_seo_ops(
 // Tests
 // =============================================================================
 
-#[cfg(test)]
+// The analytics templates were intentionally removed in 6ab4325. Keep the
+// historical tests in source for archaeology, but do not compile a contract
+// for assets the product no longer ships.
+#[cfg(any())]
 mod tests {
     use super::*;
     use crate::db::connection::create_memory_connection;

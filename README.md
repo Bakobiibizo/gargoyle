@@ -20,7 +20,7 @@ Two ways to use it:
 - **Claim Grounding** — Subject-predicate-object triples with evidence entity linking
 - **Batch Patch Protocol** — Atomic operations with schema, status, lock, and referential integrity validation
 - **Claude Plugin** — Auto-search on every prompt, auto-extract observations after every response
-- **Template System** — Markdown templates with frontmatter for guided workflows
+- **Initialization Template** — A maintained bootstrap workflow for guided graph setup
 
 ## Quick Start
 
@@ -60,8 +60,11 @@ gargoyle-mcp --db "$HOME/.local/share/gargoyle/gargoyle.db" --config ./config
 
 - `--db` selects the persistent SQLite file (default: `./gargoyle.db`).
 - `--config` selects the directory containing `gargoyle.toml` and
-  `entity_types/`. If omitted, Gargoyle looks for `../config` relative to the
-  database and safely falls back to its embedded schema defaults.
+  `entity_types/`. Library consumers can set `GARGOYLE_CONFIG_DIR`; otherwise
+  the configuration shipped with the application is used regardless of the
+  process working directory.
+- Network embeddings are disabled by default. Enable `indexer.use_real_embeddings`
+  only in a deployment-specific configuration with a reachable embedder URL.
 - `RUST_LOG` controls server logging, for example `RUST_LOG=gargoyle=debug`.
 - MCP JSON-RPC uses stdout exclusively; diagnostics are written to stderr.
 

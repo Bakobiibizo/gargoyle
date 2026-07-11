@@ -103,7 +103,9 @@ fn test_full_memory_flow() {
         .query_row("SELECT COUNT(*) FROM conversations", [], |r| r.get(0))
         .unwrap();
     let seg_count: i64 = db
-        .query_row("SELECT COUNT(*) FROM conversation_segments", [], |r| r.get(0))
+        .query_row("SELECT COUNT(*) FROM conversation_segments", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     let stm_count: i64 = db
         .query_row("SELECT COUNT(*) FROM short_term_memories", [], |r| r.get(0))

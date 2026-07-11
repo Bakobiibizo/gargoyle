@@ -1,5 +1,5 @@
-use rusqlite::params;
 use crate::models::patch::CreateEntityPayload;
+use rusqlite::params;
 
 /// Creates a new entity in the database.
 ///
@@ -12,7 +12,9 @@ pub fn execute_create_entity(
     run_id: Option<&str>,
 ) -> crate::error::Result<String> {
     let id = uuid::Uuid::new_v4().to_string();
-    let now = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    let now = chrono::Utc::now()
+        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string();
     let body_md = payload.body_md.as_deref().unwrap_or("");
     let canonical_fields_str = serde_json::to_string(&payload.canonical_fields)?;
     let schema_version: i32 = 1;

@@ -33,7 +33,11 @@ pub struct ValidationError {
 
 impl std::fmt::Display for ValidationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}: {} (field: {})", self.code, self.message, self.field_path)
+        write!(
+            f,
+            "{}: {} (field: {})",
+            self.code, self.message, self.field_path
+        )
     }
 }
 

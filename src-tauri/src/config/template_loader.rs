@@ -1,9 +1,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use crate::services::template_runner::{
-    MaturityTier, Prerequisite, TemplateDefinition,
-};
+use crate::services::template_runner::{MaturityTier, Prerequisite, TemplateDefinition};
 
 /// Configuration for generic template generators, parsed from front matter.
 #[derive(Debug, Clone)]
@@ -112,17 +110,20 @@ pub fn load_template(path: &Path) -> Option<LoadedTemplate> {
     let headers = parse_front_matter(&content);
 
     // Template key: from header or filename stem
-    let key = headers
-        .get("Template Key")
-        .cloned()
-        .or_else(|| {
-            path.file_stem()
-                .and_then(|s| s.to_str())
-                .map(|s| s.to_string())
-        })?;
+    let key = headers.get("Template Key").cloned().or_else(|| {
+        path.file_stem()
+            .and_then(|s| s.to_str())
+            .map(|s| s.to_string())
+    })?;
 
-    let category = headers.get("Category").cloned().unwrap_or_else(|| "general".to_string());
-    let version = headers.get("Version").cloned().unwrap_or_else(|| "1.0".to_string());
+    let category = headers
+        .get("Category")
+        .cloned()
+        .unwrap_or_else(|| "general".to_string());
+    let version = headers
+        .get("Version")
+        .cloned()
+        .unwrap_or_else(|| "1.0".to_string());
     let maturity = headers
         .get("Maturity")
         .map(|s| parse_maturity(s))

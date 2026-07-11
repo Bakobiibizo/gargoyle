@@ -15,10 +15,10 @@
 
 mod common;
 
-use proptest::prelude::*;
 use gargoyle_lib::error::GargoyleError;
 use gargoyle_lib::models::patch::*;
 use gargoyle_lib::patch::apply::apply_patch_set;
+use proptest::prelude::*;
 
 // ---------------------------------------------------------------------------
 // Helpers

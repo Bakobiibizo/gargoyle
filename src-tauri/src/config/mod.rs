@@ -261,7 +261,9 @@ fn default_embedding_model() -> String {
     default_embed_model()
 }
 fn default_use_real_embeddings() -> bool {
-    true
+    // Network access must be an explicit deployment choice. This keeps fresh
+    // installs and the test suite deterministic; config/gargoyle.toml opts in.
+    false
 }
 fn default_related_to_threshold() -> f64 {
     0.20
@@ -335,10 +337,13 @@ impl GargoyleConfig {
 
     /// Returns a reference to the global singleton config.
     ///
-    /// Tries to load from `./config/` first, falls back to defaults.
+    /// Loads an explicit `GARGOYLE_CONFIG_DIR`, then the configuration shipped
+    /// beside this crate. It never depends on the caller's working directory.
     pub fn global() -> &'static GargoyleConfig {
         CONFIG.get_or_init(|| {
-            let config_dir = PathBuf::from("./config");
+            let config_dir = std::env::var_os("GARGOYLE_CONFIG_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../config"));
             match Self::load(&config_dir) {
                 Ok(config) if !config.entity_types.is_empty() => config,
                 _ => Self::defaults(),
@@ -350,13 +355,15 @@ impl GargoyleConfig {
     /// Must be called before any call to `global()`. If `global()` was
     /// already called, this is a no-op (OnceLock is already set).
     pub fn init_from_dir(dir: &Path) {
-        CONFIG.get_or_init(|| {
-            match Self::load(dir) {
-                Ok(config) => config,
-                Err(e) => {
-                    eprintln!("Warning: failed to load config from {}: {}", dir.display(), e);
-                    Self::defaults()
-                }
+        CONFIG.get_or_init(|| match Self::load(dir) {
+            Ok(config) => config,
+            Err(e) => {
+                eprintln!(
+                    "Warning: failed to load config from {}: {}",
+                    dir.display(),
+                    e
+                );
+                Self::defaults()
             }
         });
     }
