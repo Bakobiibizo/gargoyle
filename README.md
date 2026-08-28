@@ -14,7 +14,7 @@ Two ways to use it:
 ## Features
 
 - **Typed Entity Graph** — Entities with schema-validated canonical fields, status state machines, and optimistic locking
-- **20 MCP Tools** — Full entity/relation/claim CRUD, search, graph traversal, templates, batch ops
+- **21 MCP Tools** — Full entity/relation/claim CRUD, search, graph traversal, templates, batch ops
 - **Full-Text + Semantic Search** — FTS5 keyword search and 384-dim BAAI/bge-small-en-v1.5 embeddings
 - **Deduplication Pipeline** — Exact title, fuzzy match, and embedding proximity detection
 - **Claim Grounding** — Subject-predicate-object triples with evidence entity linking
